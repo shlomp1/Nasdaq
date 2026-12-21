@@ -1,8 +1,9 @@
-# publish only source and settings: *.py and *.json
+# publish only source, settings and docs: *.py, *.json and *.md
 *
 !*/
 !*.py
 !*.json
+!*.md
 !.gitignore
 __pycache__/
 _backup/
