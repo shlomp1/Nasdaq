@@ -1,0 +1,99 @@
+{
+  "database": {
+    "file": "nasdaq.duckdb"
+  },
+
+  "web": {
+    "port": 8081,
+    "lan": false,
+    "open_browser": true,
+    "default_language": "en",
+    "chart_default_days": 10,
+    "chart_max_days": 2000
+  },
+
+  "analyze": {
+    "common": {
+      "date_from": null,
+      "date_to": null,
+      "top": 10,
+      "types": null,
+      "exchanges": null
+    },
+    "top-investments": {
+      "full_range": false
+    },
+    "top-growth": {
+      "full_range": false,
+      "min_days": 2,
+      "min_price": 0.0,
+      "raw_prices": false
+    },
+    "screen": {
+      "sma": [20, 50, 100],
+      "momentum": [20, 60, 120],
+      "benchmark": "QQQ",
+      "volume_days": 20,
+      "high_days": 60,
+      "near_high": 5.0,
+      "atr_days": 14,
+      "max_atr": 5.0,
+      "max_drawdown": 20.0,
+      "min_liquidity": 1000000,
+      "up_days": 20,
+      "min_up_pct": 55.0,
+      "min_score": 0
+    },
+    "reversal": {
+      "top": 1000000,
+      "rise_days": 5,
+      "fall_days": 10,
+      "min_price": 0.0
+    },
+    "range-position": {
+      "signals": null,
+      "trend_days": 5,
+      "min_drop": 10.0,
+      "min_bounce": 5.0,
+      "min_price": 0.0
+    },
+    "reversal-detection": {
+      "decline_weeks": 3,
+      "up_days": 3,
+      "low_days": 60,
+      "recent_days": 10,
+      "down_days": 3,
+      "volume_days": 5,
+      "breakout_sma": 20,
+      "cross_fast": 20,
+      "cross_slow": 50,
+      "lookback": 5,
+      "min_signals": 1,
+      "min_price": 0.0
+    }
+  },
+
+  "download": {
+    "list": "all",
+    "source": "nasdaq",
+    "rate": 2.0,
+    "workers": 4,
+    "retries": 2,
+    "max_consecutive_errors": 6,
+    "request_timeout_seconds": 10,
+    "symbol_list_timeout_seconds": 30,
+    "reachability_timeout_seconds": 8,
+    "yahoo_batch_sizes": [200, 50, 20, 20],
+    "yahoo_batch_pause_seconds": 1,
+    "yahoo_round_pause_seconds": 5,
+    "urls": {
+      "nasdaq_listed": "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt",
+      "other_listed": "https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt",
+      "history": "https://api.nasdaq.com/api/quote/{symbol}/historical"
+    }
+  },
+
+  "loader": {
+    "no_listings": false
+  }
+}
