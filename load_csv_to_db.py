@@ -47,6 +47,7 @@ Usage:
   python load_csv_to_db.py                          # load new stock-*.csv, skip loaded
   python load_csv_to_db.py stock-2026-12-10.csv     # add or sync this file
   python load_csv_to_db.py "stock-*.csv"            # sync all matching files
+  python load_csv_to_db.py --reload stock-2026-12-10.csv   # wipe that day, load it again
   python load_csv_to_db.py a.csv b.csv --db other.duckdb
   python load_csv_to_db.py --no-listings            # do not download symbol lists
   python load_csv_to_db.py --add-split DPU 2026-12-17 1:50   # 1-for-50 reverse split
@@ -259,13 +260,15 @@ def sql_str(text):
     return "'" + str(text).replace("'", "''") + "'"
 
 
-def load_file(con, path, trade_date, sync):
+def load_file(con, path, trade_date, sync, reload=False):
     """Load a CSV. If it is already loaded: skip it, or - when sync is True -
-    apply only the differences (delete / update / add) for that day."""
+    apply only the differences (delete / update / add) for that day. When
+    reload is True, everything stored for that day is removed first and the
+    file is loaded from scratch."""
     name = Path(path).name
     existing = con.execute(
         "SELECT file_id FROM import_files WHERE filename = ?", [name]).fetchone()
-    if existing and not sync:
+    if existing and not sync and not reload:
         return "skipped (already loaded)"
 
     con.execute(f"""
@@ -288,6 +291,13 @@ def load_file(con, path, trade_date, sync):
         return f"FAILED: {bad} rows have a Date different from the file name"
     if rows == 0:
         return "skipped (no rows)"
+
+    if reload:
+        # separate autocommitted statements: DuckDB cannot delete child and
+        # parent rows in one transaction (foreign key limitation)
+        con.execute("DELETE FROM daily_prices WHERE trade_date = ?", [trade_date])
+        con.execute("DELETE FROM import_files WHERE trade_date = ?", [trade_date])
+        existing = None
 
     con.begin()
     try:
@@ -315,7 +325,7 @@ def load_file(con, path, trade_date, sync):
                 FROM src JOIN securities s ON s.ticker = src.ticker
             """, [file_id])
             con.commit()
-            return f"loaded {rows} rows"
+            return f"reloaded {rows} rows" if reload else f"loaded {rows} rows"
 
         # ---- sync an already-loaded file: only the differences ------------
         file_id = existing[0]
@@ -498,6 +508,9 @@ def main():
     ap.add_argument("--no-listings", action="store_true",
                     default=bool(app_config.get("loader.no_listings", False)),
                     help="do not download symbol lists (names/exchanges stay NULL)")
+    ap.add_argument("--reload", metavar="CSV",
+                    help="delete everything stored for the day of this CSV file "
+                         "(prices and import record) and load the file again")
     ap.add_argument("--add-split", nargs=3, metavar=("TICKER", "DATE", "NEW:OLD"),
                     help="record a split, e.g. DPU 2026-12-17 1:50")
     ap.add_argument("--reject-split", nargs=2, metavar=("TICKER", "DATE"),
@@ -513,7 +526,8 @@ def main():
         return
 
     files = []
-    for pattern in (args.files or ["stock-*.csv"]):   # expand wildcards ourselves
+    for pattern in ([args.reload] if args.reload else args.files or ["stock-*.csv"]):
+        # expand wildcards ourselves
         files += glob.glob(pattern) if any(c in pattern for c in "*?[") else [pattern]
     files = sorted(set(files))
     if not files:
@@ -540,7 +554,8 @@ def main():
     for path in files:
         try:
             trade_date = file_date(path)
-            result = load_file(con, path, trade_date, sync=bool(args.files))
+            result = load_file(con, path, trade_date, sync=bool(args.files),
+                               reload=bool(args.reload))
         except Exception as e:   # one bad file must not stop the others
             result = f"FAILED: {e}"
         failed += result.startswith("FAILED")

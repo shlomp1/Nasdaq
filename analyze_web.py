@@ -24,6 +24,7 @@ import argparse
 import contextlib
 import html
 import io
+import json
 import math
 import numbers
 import re
@@ -922,14 +923,247 @@ def chart_table(rows):
             f'<p class="legend">{tr(CHART_NOTE)}</p>')
 
 
+# Online (live) chart from Yahoo Finance via yfinance, shown next to the form.
+ONLINE_RANGES = {"1D": ("1d", "5m"), "5D": ("5d", "15m"), "1M": ("1mo", "1d"),
+                 "6M": ("6mo", "1d"), "YTD": ("ytd", "1d"), "1Y": ("1y", "1d"),
+                 "5Y": ("5y", "1wk"), "MAX": ("max", "1mo")}
+
+ONLINE_CSS = """
+.online{background:#0a0a23;color:#cbd5e1;border-radius:8px;padding:10px;width:620px;max-width:100%}
+.online .otabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.online .otabs button{background:none;border:1px solid transparent;color:#cbd5e1;
+padding:3px 8px;border-radius:4px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.online .otabs button.on{border-color:#60a5fa;background:#1e293b;color:#fff}
+.online .oinfo{font-size:13px;margin:0 0 4px;min-height:20px}
+.online svg{width:100%;height:auto;display:block}
+.online text{fill:#cbd5e1;font-size:11px}
+"""
+
+ONLINE_JS = """
+(function(){
+var box=document.getElementById('online');if(!box)return;
+var tk=box.dataset.ticker,svg=box.querySelector('svg'),info=box.querySelector('.oinfo');
+var W=620,H=330,L=8,R=62,PT=10,PB=200,VT=225,VB=290,NS='http://www.w3.org/2000/svg';
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);
+if(t!==undefined)e.textContent=t;svg.appendChild(e);return e;}
+function tfmt(ms,intra){var d=new Date(ms);return intra?
+d.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'}):
+d.toLocaleDateString('en-GB',{timeZone:'America/New_York',day:'2-digit',month:'short',year:'2-digit'});}
+function draw(d,intra){
+svg.innerHTML='';
+var n=d.t.length,min=Math.min.apply(null,d.c),max=Math.max.apply(null,d.c),pad=(max-min)*0.08||1;
+min-=pad;max+=pad;
+var base=d.prev||d.c[0],last=d.c[n-1],up=last>=base,col=up?'#16a34a':'#e11d48';
+function X(i){return L+(W-L-R)*(n>1?i/(n-1):0.5);}
+function Y(v){return PT+(PB-PT)*(max-v)/(max-min);}
+for(var g=0;g<=5;g++){var v=min+(max-min)*g/5,y=Y(v);
+el('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'#1e293b'});
+el('text',{x:W-R+6,y:y+4},v.toFixed(2));}
+var p='M'+X(0)+','+PB;
+for(var i=0;i<n;i++)p+=' L'+X(i)+','+Y(d.c[i]);
+p+=' L'+X(n-1)+','+PB+' Z';
+el('path',{d:p,fill:col,'fill-opacity':0.55,stroke:col});
+if(base>min&&base<max)el('line',{x1:L,x2:W-R,y1:Y(base),y2:Y(base),stroke:'#94a3b8','stroke-dasharray':'4 4'});
+var vm=Math.max.apply(null,d.v)||1;
+el('text',{x:L,y:VT-6},'Volume');
+el('line',{x1:L,x2:W-R,y1:VB,y2:VB,stroke:'#1e293b'});
+var vp='';
+for(var j=0;j<n;j++)vp+='M'+X(j)+','+VB+' V'+(VB-(VB-VT)*d.v[j]/vm);
+el('path',{d:vp,stroke:'#f59e0b','stroke-width':Math.max(1,(W-L-R)/n*0.8),fill:'none'});
+el('text',{x:W-R+6,y:VT+4},vm>=1e6?(vm/1e6).toFixed(1)+'M':vm>=1e3?(vm/1e3).toFixed(0)+'k':vm);
+el('text',{x:W-R+6,y:VB+4},'0');
+for(var k=0;k<5;k++){var ix=Math.round((n-1)*k/4);
+el('text',{x:Math.min(X(ix),W-R-26),y:H-16},tfmt(d.t[ix],intra));}
+var ch=last-base,pc=ch/base*100;
+info.textContent=tk+'  '+last.toFixed(2)+'  '+(ch>=0?'+':'')+ch.toFixed(2)+' ('+(pc>=0?'+':'')+pc.toFixed(2)+'%)';
+info.style.color=up?'#4ade80':'#fb7185';}
+function load(r){
+box.querySelectorAll('.otabs button').forEach(function(b){b.className=b.dataset.r===r?'on':'';});
+info.style.color='';info.textContent='...';svg.innerHTML='';
+fetch('/online?ticker='+encodeURIComponent(tk)+'&range='+r).then(function(x){return x.json();})
+.then(function(d){if(d.error){info.textContent=d.error;return;}draw(d,r==='1D'||r==='5D');})
+.catch(function(e){info.textContent=String(e);});}
+box.querySelectorAll('.otabs button').forEach(function(b){b.onclick=function(){load(b.dataset.r);};});
+load('1D');
+})();
+"""
+
+
+def online_data(ticker, rng):
+    """Price/volume series of `ticker` for one range tab, from Yahoo Finance."""
+    import yfinance as yf
+    period, interval = ONLINE_RANGES[rng]
+    t = yf.Ticker(ticker)
+    hist = t.history(period=period, interval=interval).dropna(subset=["Close"])
+    if hist.empty:
+        return {"error": f"No online data for {ticker}."}
+    prev = None
+    if rng == "1D":       # day change is measured against the previous close
+        info = t.info
+        prev = info.get("previousClose") or info.get("regularMarketPreviousClose")
+    return {"t": [int(ts.timestamp() * 1000) for ts in hist.index],
+            "c": [float(x) for x in hist["Close"]],
+            "v": [int(x) for x in hist["Volume"].fillna(0)],
+            "prev": prev}
+
+
+def analysis_text(symbol):
+    """Plain-text analysis of one symbol from 1 year of daily Yahoo data, in the
+    current interface language."""
+    import numpy as np
+    import yfinance as yf
+
+    def num(x, nd):          # None for NaN / inf so the text never shows 'nan'
+        return round(float(x), nd) if x is not None and np.isfinite(x) else None
+
+    t = yf.Ticker(symbol)
+    df = t.history(period="1y", interval="1d", auto_adjust=True)
+    if df.empty or len(df) < 20:
+        raise ValueError(f"Not enough daily history for {symbol}")
+    close, vol = df["Close"], df["Volume"]
+    last = float(close.iloc[-1])
+
+    ann_vol = float(close.pct_change().dropna().std() * np.sqrt(252))
+    ret_5d = last / close.iloc[-6] - 1 if len(close) >= 6 else None
+    ret_21d = last / close.iloc[-22] - 1 if len(close) >= 22 else None
+    sma20 = close.rolling(20).mean().iloc[-1]
+    sma50 = close.rolling(50).mean().iloc[-1] if len(close) >= 50 else None
+    drawdown = close / close.cummax() - 1.0
+    delta = close.diff()
+    gain = delta.clip(lower=0).rolling(14).mean()
+    loss = (-delta.clip(upper=0)).rolling(14).mean()
+    rs = gain / loss.replace(0, np.nan)
+    rsi = 100 - 100 / (1 + rs.iloc[-1])
+    avg_vol = vol.rolling(20).mean().iloc[-1]
+    rel_vol = vol.iloc[-1] / avg_vol if avg_vol > 0 else None
+    cap = t.info.get("marketCap")
+    from_high = (last / df["High"].max() - 1) * 100
+    above_low = (last / df["Low"].min() - 1) * 100
+    dd_now, dd_max = drawdown.iloc[-1] * 100, drawdown.min() * 100
+    vs20 = (last / sma20 - 1) * 100
+    vs50 = None if sma50 is None else (last / sma50 - 1) * 100
+    vol_pct = ann_vol * 100
+
+    pct = lambda x: None if x is None else num(x * 100, 2)
+    rows = [
+        ("As of", str(df.index[-1].date())),
+        ("Last close", num(last, 4)),
+        ("5-day return %", pct(ret_5d)),
+        ("21-day return %", pct(ret_21d)),
+        ("Vs 20-day average %", num(vs20, 2)),
+        ("Vs 50-day average %", None if vs50 is None else num(vs50, 2)),
+        ("RSI (14)", num(rsi, 1)),
+        ("From 1-year high %", num(from_high, 2)),
+        ("Above 1-year low %", num(above_low, 2)),
+        ("Drop from peak %", num(dd_now, 2)),
+        ("Max drawdown %", num(dd_max, 2)),
+        ("Annualized volatility %", num(vol_pct, 1)),
+        ("Volume vs 20-day average (x)", None if rel_vol is None else num(rel_vol, 2)),
+        ("Market cap", human_money(cap) if cap else None),
+    ]
+    flags = []
+    if vol_pct > 80:
+        flags.append("Extreme volatility (above 80% a year)")
+    if np.isfinite(rsi) and rsi >= 70:
+        flags.append("Overbought (RSI 70 or more)")
+    elif np.isfinite(rsi) and rsi <= 30:
+        flags.append("Oversold (RSI 30 or less)")
+    if from_high > -10:
+        flags.append("Near the 1-year high (within 10%)")
+    if rel_vol is not None and rel_vol >= 2.0:
+        flags.append("Volume spike (2x the 20-day average or more)")
+
+    # ---- key takeaways (each entry: translation key + its values) ----------
+    notes = []
+    if from_high >= -10:
+        notes.append(("Momentum vs. extension: trading {a:.1f}% below its 1-year high (and "
+                      "{b:.1f}% above the low), so trend strength is intact but pullback "
+                      "risk is elevated.", dict(a=abs(from_high), b=above_low)))
+    elif dd_now <= -30:
+        notes.append(("Drawdown regime: currently {a:.1f}% off its peak (max drawdown in the "
+                      "window {b:.1f}%), putting it in repair/rebound territory.",
+                      dict(a=abs(dd_now), b=abs(dd_max))))
+    elif ret_21d is not None:
+        notes.append(("Mid-range positioning: {a:.1f}% below the 1-year high and {b:+.1f}% "
+                      "over about 1 month.", dict(a=abs(from_high), b=ret_21d * 100)))
+    else:
+        notes.append(("Mid-range positioning: {a:.1f}% below the 1-year high.",
+                      dict(a=abs(from_high))))
+    if vs50 is not None:
+        where = ("above both the 20-day and 50-day averages" if vs20 > 0 and vs50 > 0 else
+                 "below both the 20-day and 50-day averages" if vs20 < 0 and vs50 < 0 else
+                 "mixed versus the 20-day and 50-day averages")
+        notes.append(("Trend: {t} ({a:+.1f}% vs 20-day average, {b:+.1f}% vs 50-day "
+                      "average; RSI14 {r}).",
+                      dict(t=tr(where), a=vs20, b=vs50, r=num(rsi, 1) if np.isfinite(rsi) else "-")))
+    if vol_pct >= 80:
+        notes.append(("Volatility: extreme annualized volatility ({v:.0f}%) - expect sharp gaps "
+                      "and favor limit orders and smaller sizing.", dict(v=vol_pct)))
+    elif vol_pct >= 45:
+        notes.append(("Volatility: elevated annualized volatility ({v:.0f}%) - wide stops or "
+                      "position caps matter.", dict(v=vol_pct)))
+    else:
+        notes.append(("Volatility: moderate annualized volatility ({v:.0f}%).", dict(v=vol_pct)))
+    if rel_vol is not None and rel_vol >= 2.0:
+        notes.append(("Volume: heavy participation ({v:.2f}x the 20-day average), signaling "
+                      "strong conviction or event flow.", dict(v=rel_vol)))
+    elif rel_vol is not None and rel_vol < 0.6:
+        notes.append(("Volume: light participation ({v:.2f}x the 20-day average), so moves "
+                      "can be noisy.", dict(v=rel_vol)))
+    if cap:
+        notes.append(("Size check: market cap about {m:,.1f}M; still verify dilution and "
+                      "filings for small caps.", dict(m=cap / 1e6)))
+    else:
+        notes.append(("Data caveat: market cap was not returned; verify sizing and float in "
+                      "filings.", {}))
+
+    lines = [tr("Analysis of {t} (daily data, 1 year)", t=symbol), ""]
+    lines += [f"{tr(k)}: {'-' if v is None else v}" for k, v in rows]
+    lines += ["", tr("Flags") + ":"]
+    lines += [f"  - {tr(f)}" for f in flags] or [f"  {tr('None')}"]
+    lines += ["", tr("Key takeaways") + ":"]
+    lines += [f"  - {tr(k, **kw)}" for k, kw in notes]
+    lines += ["", tr("Rule-based flags only, not financial advice.")]
+    return "\n".join(lines)
+
+
+ANALYSIS_JS = """
+(function(){
+var box=document.getElementById('analysis');if(!box)return;
+fetch('/analysis?ticker='+encodeURIComponent(box.dataset.ticker)).then(function(x){return x.json();})
+.then(function(d){box.value=d.text||d.error;}).catch(function(e){box.value=String(e);});
+})();
+"""
+
+
+def online_panel(ticker):
+    if not ticker:
+        return ""
+    tabs = "".join(f'<button type="button" data-r="{r}">{r}</button>' for r in ONLINE_RANGES)
+    return (f'<style>{ONLINE_CSS}</style>'
+            f'<div class="online" id="online" dir="ltr" data-ticker="{html.escape(ticker)}">'
+            f'<div class="otabs">{tabs}</div><p class="oinfo"></p>'
+            f'<svg viewBox="0 0 620 330"></svg></div><script>{ONLINE_JS}</script>')
+
+
 def chart_form(ticker, days):
-    return (f'<form method="get" action="/chart" style="display:flex;gap:12px;'
+    form = (f'<form method="get" action="/chart" style="display:flex;gap:12px;'
             f'align-items:flex-end;flex-wrap:wrap">'
             f'<label>{html.escape(tr("Ticker"))}<input type="text" name="ticker" '
             f'value="{html.escape(ticker)}" style="text-transform:uppercase" required></label>'
             f'<label>{html.escape(tr("Last N trading days"))}<input type="number" name="days" '
             f'min="1" max="{CHART_MAX_DAYS}" value="{days}"></label>'
             f'<button class="btn" type="submit">{html.escape(tr("Chart"))}</button></form>')
+    box = ""
+    if ticker:
+        box = (f'<label style="width:340px;max-width:100%">{html.escape(tr("Online analysis"))}'
+               f'<textarea id="analysis" readonly data-ticker="{html.escape(ticker)}" '
+               f'style="width:100%;height:330px;margin-top:3px;font:12px/1.5 Consolas,monospace;'
+               f'padding:8px;border:1px solid #cbd5e1;border-radius:6px;resize:vertical">'
+               f'{html.escape(tr("Loading analysis..."))}</textarea></label>'
+               f'<script>{ANALYSIS_JS}</script>')
+    return (f'<div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">'
+            f'{form}{online_panel(ticker)}{box}</div>')
 
 
 def chart_page(analyses, db, query):
@@ -1040,6 +1274,25 @@ def serve(analyses, build_parser, run_analysis, db, port, command=None,
                     self.end_headers()
                 elif path == "/":
                     self.send(200, page(analyses, None, db, home_page(analyses, db), "Home"))
+                elif path == "/online":
+                    ticker = (query.get("ticker", [""])[0] or "").strip().upper()
+                    rng = (query.get("range", ["1D"])[0] or "1D").upper()
+                    if not ticker or rng not in ONLINE_RANGES:
+                        self.send(400, json.dumps({"error": "bad ticker or range"}),
+                                  "application/json")
+                    else:
+                        try:
+                            data = online_data(ticker, rng)
+                        except Exception as e:      # network / Yahoo problems
+                            data = {"error": f"Online data failed: {e}"}
+                        self.send(200, json.dumps(data), "application/json")
+                elif path == "/analysis":
+                    ticker = (query.get("ticker", [""])[0] or "").strip().upper()
+                    try:
+                        data = {"text": analysis_text(ticker)}
+                    except Exception as e:      # no history, network / Yahoo problems
+                        data = {"error": tr("Analysis failed: {e}", e=e)}
+                    self.send(200, json.dumps(data), "application/json")
                 elif path == "/chart":
                     self.send(200, page(analyses, "chart", db,
                                         chart_page(analyses, db, query), tr("Chart")))

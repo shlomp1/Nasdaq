@@ -71,6 +71,75 @@ HE = {
     # chart page
     "Chart": "גרף",
     "Ticker": "סימול",
+    # online analysis box (chart page)
+    "Online analysis": "ניתוח אונליין",
+    "Analysis of {t} (daily data, 1 year)": "ניתוח של {t} (נתונים יומיים, שנה)",
+    "Analysis failed: {e}": "הניתוח נכשל: {e}",
+    "Loading analysis...": "טוען ניתוח...",
+    "As of": "נכון ל־",
+    "Last close": "סגירה אחרונה",
+    "5-day return %": "תשואה 5 ימים %",
+    "21-day return %": "תשואה 21 ימים %",
+    "Vs 20-day average %": "מול ממוצע 20 יום %",
+    "Vs 50-day average %": "מול ממוצע 50 יום %",
+    "RSI (14)": "RSI (14)",
+    "From 1-year high %": "מהשיא של שנה %",
+    "Above 1-year low %": "מעל השפל של שנה %",
+    "Drop from peak %": "ירידה מהשיא %",
+    "Max drawdown %": "ירידה מקסימלית %",
+    "Annualized volatility %": "תנודתיות שנתית %",
+    "Volume vs 20-day average (x)": "מחזור מול ממוצע 20 יום (x)",
+    "Market cap": "שווי שוק",
+    "Flags": "דגלים",
+    "Key takeaways": "מסקנות עיקריות",
+    "Momentum vs. extension: trading {a:.1f}% below its 1-year high (and "
+    "{b:.1f}% above the low), so trend strength is intact but pullback "
+    "risk is elevated.":
+        "מומנטום מול מתיחת יתר: נסחר {a:.1f}% מתחת לשיא של שנה (ו־{b:.1f}% מעל השפל), "
+        "ולכן עוצמת המגמה נשמרת אך הסיכון לתיקון מוגבר.",
+    "Drawdown regime: currently {a:.1f}% off its peak (max drawdown in the "
+    "window {b:.1f}%), putting it in repair/rebound territory.":
+        "משטר ירידה: כרגע {a:.1f}% מתחת לשיא (ירידה מקסימלית בתקופה {b:.1f}%), "
+        "כלומר בשלב התאוששות/ריבאונד.",
+    "Mid-range positioning: {a:.1f}% below the 1-year high and {b:+.1f}% "
+    "over about 1 month.":
+        "מיקום באמצע הטווח: {a:.1f}% מתחת לשיא של שנה ו־{b:+.1f}% בכחודש האחרון.",
+    "Mid-range positioning: {a:.1f}% below the 1-year high.":
+        "מיקום באמצע הטווח: {a:.1f}% מתחת לשיא של שנה.",
+    "above both the 20-day and 50-day averages": "מעל שני הממוצעים (20 ו־50 יום)",
+    "below both the 20-day and 50-day averages": "מתחת לשני הממוצעים (20 ו־50 יום)",
+    "mixed versus the 20-day and 50-day averages": "מעורב מול הממוצעים (20 ו־50 יום)",
+    "Trend: {t} ({a:+.1f}% vs 20-day average, {b:+.1f}% vs 50-day "
+    "average; RSI14 {r}).":
+        "מגמה: {t} ({a:+.1f}% מול ממוצע 20 יום, {b:+.1f}% מול ממוצע 50 יום; RSI14 {r}).",
+    "Volatility: extreme annualized volatility ({v:.0f}%) - expect sharp gaps "
+    "and favor limit orders and smaller sizing.":
+        "תנודתיות: תנודתיות שנתית קיצונית ({v:.0f}%) - צפו לפערים חדים, העדיפו הוראות לימיט "
+        "וגודל פוזיציה קטן.",
+    "Volatility: elevated annualized volatility ({v:.0f}%) - wide stops or "
+    "position caps matter.":
+        "תנודתיות: תנודתיות שנתית גבוהה ({v:.0f}%) - חשובים סטופים רחבים או הגבלת גודל פוזיציה.",
+    "Volatility: moderate annualized volatility ({v:.0f}%).":
+        "תנודתיות: תנודתיות שנתית מתונה ({v:.0f}%).",
+    "Volume: heavy participation ({v:.2f}x the 20-day average), signaling "
+    "strong conviction or event flow.":
+        "מחזור: השתתפות גבוהה ({v:.2f} פעמים הממוצע ל־20 יום), מצביעה על שכנוע חזק או זרימת אירוע.",
+    "Volume: light participation ({v:.2f}x the 20-day average), so moves "
+    "can be noisy.":
+        "מחזור: השתתפות נמוכה ({v:.2f} פעמים הממוצע ל־20 יום), ולכן התנועות עשויות להיות רועשות.",
+    "Size check: market cap about {m:,.1f}M; still verify dilution and "
+    "filings for small caps.":
+        "בדיקת גודל: שווי שוק של כ־{m:,.1f} מיליון; עדיין יש לבדוק דילול ודיווחים בחברות קטנות.",
+    "Data caveat: market cap was not returned; verify sizing and float in "
+    "filings.":
+        "הסתייגות נתונים: שווי השוק לא הוחזר; יש לוודא גודל ומניות ציבור בדיווחים.",
+    "Extreme volatility (above 80% a year)": "תנודתיות קיצונית (מעל 80% בשנה)",
+    "Overbought (RSI 70 or more)": "קנייה יתר (RSI 70 ומעלה)",
+    "Oversold (RSI 30 or less)": "מכירת יתר (RSI 30 ומטה)",
+    "Near the 1-year high (within 10%)": "קרוב לשיא של שנה (עד 10%)",
+    "Volume spike (2x the 20-day average or more)": "זינוק במחזור (פי 2 ויותר מהממוצע ל־20 יום)",
+    "Rule-based flags only, not financial advice.": "דגלים מבוססי כללים בלבד, לא ייעוץ פיננסי.",
+
     "Last N trading days": "N ימי המסחר האחרונים",
     "Days must be a whole number from 1 to {max}.":
         "מספר הימים חייב להיות מספר שלם בין 1 ל־{max}.",
