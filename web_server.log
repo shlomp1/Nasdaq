@@ -1,0 +1,1259 @@
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52258)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52257)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52259)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52261)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52262)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52263)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52264)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52265)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52266)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52267)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52268)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52269)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52270)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52271)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52272)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52273)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52274)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52275)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52276)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52277)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52278)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52279)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52280)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52281)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52282)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52283)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52284)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52286)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52285)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+----------------------------------------
+Exception occurred during processing of request from ('192.168.7.21', 52287)
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1312, in do_GET
+    self.send(200, page(analyses, name, db, body,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1322, in do_GET
+    self.send(500, page(analyses, None, db,
+  File "C:\Users\Administrator\.bob\playground\Nasdaq\analyze_web.py", line 1250, in send
+    self.end_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 538, in end_headers
+    self.flush_headers()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 542, in flush_headers
+    self.wfile.write(b"".join(self._headers_buffer))
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+^C----------------------------------------
+Exception occurred during processing of request from ('192.168.7.4', 58752)
+Traceback (most recent call last):
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Program Files\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Program Files\Python312\Lib\http\server.py", line 404, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Program Files\Python312\Lib\socket.py", line 707, in readinto
+    return self._sock.recv_into(b)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+ConnectionResetError: [WinError 10054] An existing connection was forcibly closed by the remote host
+----------------------------------------
+$MEGG: No data found, symbol may be delisted
+$MEGG: No data found, symbol may be delisted

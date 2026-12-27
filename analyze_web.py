@@ -20,6 +20,28 @@ red = bad; `Download CSV` saves the same result. The server only listens on
 127.0.0.1 (use --lan to listen on the whole local network; there is no login)
 and opens the database read-only for every request.
 """
+"""
+Browser front end for analyze.py (standard library only).
+
+    python analyze.py --web                 # http://localhost:8081
+    python analyze.py screen --web          # open directly on one analysis
+    python analyze.py --web --port 9000 --db other.duckdb
+
+The language (EN / HE, Hebrew is right-to-left) is chosen with the switch at the top of
+the menu, or with ?lang=he / ?lang=en on any address; the choice is kept in a cookie.
+Texts live in analyze_i18n.py; anything without a translation is shown in English.
+
+Every ticker in a result table links to /chart?ticker=XYZ&days=N, opened in a
+new tab: candlesticks, close line and volume for the last N trading days in the
+database (default 10), the legend below the chart and the daily values under it.
+
+A menu lists every registered analysis. The option form of each analysis is
+generated from its argparse definition, so new analyses appear automatically.
+Results are shown as a sortable table: green = good, yellow = borderline,
+red = bad; `Download CSV` saves the same result. The server only listens on
+127.0.0.1 (use --lan to listen on the whole local network; there is no login)
+and opens the database read-only for every request.
+"""
 import argparse
 import contextlib
 import html
@@ -29,9 +51,11 @@ import math
 import numbers
 import re
 import threading
+import time
 import webbrowser
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlparse
 
 import duckdb
@@ -42,7 +66,7 @@ from analyze_i18n import T as tr
 
 RUN_LOCK = threading.Lock()   # run_analysis() prints; keep stdout capture per request
 
-PCT_SIGNED = {"growth_pct", "fall_pct", "rise_pct", "net_pct", "ret1", "ret2", "ret3", "ret_5d", "day_chg",
+PCT_SIGNED = {"growth_pct", "fall_pct", "rise_pct", "net_pct", "ret1", "ret2", "ret3", "ret_5d", "ret_21d", "day_chg",
               "from_high_pct", "from_low_pct", "trend_pct", "vol_chg_pct",
               "rs1", "rs2", "rs3", "dist_high", "max_dd"}
 PCT_PLAIN = {"atr_pct", "up_pct", "range_pos_pct"}
@@ -135,6 +159,10 @@ font-weight:600;background:#e5e7eb;color:#374151}
 .badge.stock{background:#dbeafe;color:#1e40af}.badge.etf{background:#ede9fe;color:#5b21b6}
 .badge.warrant,.badge.right{background:#fef3c7;color:#92400e}
 .badge.unit{background:#d1fae5;color:#065f46}
+.csvbar{display:flex;justify-content:flex-end;direction:ltr;margin:0 0 4px}
+.csvbtn{display:flex;align-items:center;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;
+background:#fff;color:var(--accent);cursor:pointer}
+.csvbtn:hover{background:#f1f5f9}
 .legend{color:var(--muted);font-size:12px;margin:8px 0 0}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline:10px 4px}
 @media(max-width:800px){body{display:block}nav{position:static;width:auto;height:auto}}
@@ -144,8 +172,54 @@ html[dir=rtl] th.l,html[dir=rtl] td.l{text-align:right}
 nav .lang{display:flex;gap:6px;margin:0 20px 14px}
 nav .lang a{display:inline-block;padding:3px 14px;border:1px solid #475569;border-radius:5px;font-size:12px}
 nav .lang a.on{background:#3b82f6;color:#fff;border-color:#3b82f6}
-"""
-
+  nav .lang a.on{background:#3b82f6;color:#fff;border-color:#3b82f6}
+  /* Responsive chart workspace */
+  :root{--bg:#f1f5f9;--line:#dce4ee;--text:#17243b}
+  body{font-size:14px}
+  nav{width:238px;box-shadow:2px 0 16px #0f172a10}
+  nav .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  main{padding:clamp(14px,2vw,32px);max-width:100%}
+  .card{border-radius:14px;box-shadow:0 3px 18px #17243b08}
+  .chart-workspace{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:16px;align-items:start}
+  .chart-controls{grid-column:1/-1;margin:0}
+  .chart-controls form{display:grid;grid-template-columns:minmax(130px,1fr) minmax(150px,1fr) auto;gap:12px;align-items:end}
+  .chart-controls label{min-width:0}
+  .chart-controls input{min-height:42px}
+  .chart-controls .btn{min-height:42px}
+  .chart-online,.chart-analysis{min-width:0;margin:0}
+  .chart-online{padding:12px;background:#0b122b;border-color:#1e2b48}
+  .chart-analysis textarea{display:block;width:100%;min-height:360px;height:360px;margin-top:8px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:14px;background:#f8fafc;color:#17243b;font:13px/1.7 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+  .chart-analysis textarea:focus{outline:2px solid #93c5fd}
+  .chart-section{margin-top:18px}
+  .chart-plot{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:#fff;box-shadow:0 3px 18px #17243b08}
+  .chart-plot svg{display:block;width:100%;height:auto;min-width:680px;border:0!important;border-radius:0!important}
+  .chart-section-title{font-size:17px;font-weight:700;margin:0 0 10px}
+  .chart-workspace .online{width:100%;max-width:none;border-radius:10px}
+  .chart-workspace .online .otabs{gap:6px}
+  .chart-workspace .online .otabs button{min-height:34px;padding:6px 9px}
+  .chart-workspace .online .otabs button:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+  .chart-workspace .online svg{max-height:360px}
+  .chart-legend{margin-top:12px!important}
+  .chart-data-table{margin-top:12px!important;max-width:100%}
+  .chart-data-table th,.chart-data-table td{font-variant-numeric:tabular-nums}
+  html[dir=rtl] .chart-analysis textarea{direction:rtl;text-align:right}
+  html[dir=rtl] .chart-controls input[name=ticker],html[dir=rtl] .chart-controls input[name=days]{direction:ltr;text-align:left}
+  @media(max-width:1100px){.chart-workspace{grid-template-columns:1fr 1fr}.chart-controls{grid-column:1/-1}}
+  @media(max-width:800px){
+    body{display:block}nav{position:static;width:auto;height:auto;max-height:none;padding:12px 0;box-shadow:none}
+    nav h1{margin:0 16px 4px}nav .sub{margin:0 16px 8px}
+    nav .lang{margin:8px 16px}nav>a{display:inline-flex;vertical-align:top;padding:8px 12px;max-width:190px}
+    nav a small{display:none}nav a.on{border-inline-start-color:transparent;border-bottom:2px solid #60a5fa}
+    main{padding:14px}
+    .chart-workspace{grid-template-columns:minmax(0,1fr)}
+    .chart-controls{grid-column:auto}
+    .chart-controls form{grid-template-columns:1fr 1fr}
+    .chart-controls .btn{grid-column:1/-1}
+    .chart-analysis textarea{height:300px;min-height:260px}
+    .chart-plot svg{min-width:650px}
+  }
+  @media(max-width:420px){.chart-controls form{grid-template-columns:1fr}.chart-controls .btn{grid-column:auto;width:100%}h2{font-size:20px}.card{padding:12px}.chart-workspace{gap:12px}}
+  """
 JS = """
 document.querySelectorAll('.dt').forEach(function(dt){
   var txt = dt.querySelector('input[type=text]'), pick = dt.querySelector('.dtp');
@@ -194,6 +268,40 @@ document.querySelectorAll('.ms').forEach(function(ms){
 });
 document.addEventListener('click', function(){
   document.querySelectorAll('.ms.open').forEach(function(o){o.classList.remove('open')});
+});
+document.querySelectorAll('table').forEach(function(table){
+  var box = table.closest('.wrap') || table;
+  var bar = document.createElement('div');
+  bar.className = 'csvbar';
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'csvbtn';
+  btn.title = CSV_TITLE;
+  btn.setAttribute('aria-label', CSV_TITLE);
+  btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"/></svg>';
+  btn.addEventListener('click', function(){
+    var lines = Array.from(table.rows).map(function(row){
+      var out = [];
+      Array.from(row.cells).forEach(function(cell){
+        out.push('"' + cell.textContent.trim().replace(/"/g, '""') + '"');
+        for (var i = 1; i < cell.colSpan; i++) out.push('""');
+      });
+      return out.join(',');
+    });
+    var h = document.querySelector('h2');
+    var name = ((h ? h.textContent : '') || document.title || 'table').trim().replace(/\\s+/g, '_');
+    var url = URL.createObjectURL(new Blob(['\\ufeff' + lines.join('\\r\\n') + '\\r\\n'], {type: 'text/csv;charset=utf-8'}));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+  bar.appendChild(btn);
+  box.parentNode.insertBefore(bar, box);
 });
 document.querySelectorAll('table.sortable th').forEach(function(th, idx){
   th.addEventListener('click', function(){
@@ -277,9 +385,13 @@ def classify(col, v, row, args):
     g = lambda name, default: getattr(args, name, default)   # noqa: E731
     if col.startswith("ok_"):
         return {"Y": "pos", "N": "neg"}.get(v, "muted")
-    if col in ("growth_pct", "fall_pct", "rise_pct", "net_pct", "ret1", "ret2", "ret3", "ret_5d", "day_chg",
+    if col in ("growth_pct", "fall_pct", "rise_pct", "net_pct", "ret1", "ret2", "ret3", "ret_5d", "ret_21d", "day_chg",
                "rs1", "rs2", "rs3", "trend_pct", "vol_chg_pct"):
         return "pos" if v > 0 else "neg" if v < 0 else ""
+    if col in ("strs", "confirm"):
+        return "pos" if v >= 70 else "warn" if v >= 50 else "neg"
+    if col == "strs_class":
+        return {"strong": "pos", "interesting": "pos", "watch": "warn"}.get(v, "neg")
     if col == "low_recent":
         prev = row.get("low_prev")
         return "" if is_missing(prev) else "pos" if v > prev else "neg"
@@ -360,7 +472,7 @@ def render_cell(col, v, row, args):
         str(v)[:10] if not isinstance(v, numbers.Real) or isinstance(v, bool) else repr(float(v)))
     left = col in ("ticker", "name", "exchange", "type", "source", "status",
                    "first_day", "last_day", "trade_date", "prev_trade_date", "signal",
-                   "high_day", "low_day")
+                   "high_day", "low_day", "strs_class")
     if col == "ticker" and not is_missing(v):
         shown = (f'<a href="/chart?ticker={quote(str(v))}" target="_blank" '
                  f'rel="noopener" title="{html.escape(tr("Open the chart in a new tab"))}">'
@@ -376,7 +488,8 @@ def render_table(df, args, show_all):
     cols = list(df.columns) if show_all else \
         [c for c in df.attrs.get("console", df.columns) if c in df.columns]
     left = {"ticker", "name", "exchange", "type", "source", "status", "first_day",
-            "last_day", "trade_date", "prev_trade_date", "signal", "high_day", "low_day"}
+            "last_day", "trade_date", "prev_trade_date", "signal", "high_day", "low_day",
+            "strs_class"}
     head = "".join(
         f'<th class="{"l" if c in left else ""}">{html.escape(column_label(c, args))}</th>'
         for c in cols)
@@ -609,7 +722,8 @@ def page(analyses, current, db, body, title):
             f'<title>{html.escape(title)} - {app}</title><style>{CSS}</style></head>'
             f'<body><nav><h1>{app}</h1><p class="sub" dir="ltr">{html.escape(db)}</p>'
             f'{lang_switch()}{"".join(items)}</nav><main>{body}</main>'
-            f'<script>{JS}</script></body></html>')
+            f'<script>var CSV_TITLE={json.dumps(tr("Export table to CSV"))};{JS}</script>'
+            f'</body></html>')
 
 
 def stats_html(s):
@@ -884,7 +998,7 @@ def chart_legend():
               'opacity:.55;border-radius:2px"></span>', tr("Bottom bars: volume (shares)")),
              ('<span style="display:inline-block;width:12px;height:12px;background:#fff4d1;'
               'border:1px solid #e5d9a6;border-radius:2px"></span>', tr("No data that day"))]
-    return ('<div class="card" style="display:flex;flex-wrap:wrap;gap:8px 22px;'
+    return ('<div class="card chart-legend" style="display:flex;flex-wrap:wrap;gap:8px 22px;'
             'align-items:center;margin-top:10px;font-size:12px">'
             + "".join(f'<span style="display:inline-flex;gap:6px;align-items:center">{s}'
                       f'{html.escape(t)}</span>' for s, t in items) + '</div>')
@@ -918,7 +1032,7 @@ def chart_table(rows):
             f'<td>{r["raw_close"]:,.4f}</td>', f'<td>{r["raw_volume"]:,.0f}</td>',
             f'<td class="{"warn" if r["factor"] != 1 else ""}">{r["factor"]:g}</td>']
         body.append("<tr>" + "".join(cells) + "</tr>")
-    return (f'<div class="wrap" style="margin-top:14px"><table><thead><tr>{head}</tr></thead>'
+    return (f'<div class="wrap chart-data-table" style="margin-top:14px"><table><thead><tr>{head}</tr></thead>'
             f'<tbody>{"".join(body)}</tbody></table></div>'
             f'<p class="legend">{tr(CHART_NOTE)}</p>')
 
@@ -1005,6 +1119,108 @@ def online_data(ticker, rng):
             "c": [float(x) for x in hist["Close"]],
             "v": [int(x) for x in hist["Volume"].fillna(0)],
             "prev": prev}
+
+
+FMP_CACHE_DIR = Path(__file__).with_name(".cache") / "fmp"
+FMP_CACHE_SECONDS = 24 * 60 * 60      # a cached FMP response is reused for 1 day
+
+
+def fmp_rows(symbol, last):
+    """(rows, grades) for the analysis box from Financial Modeling Prep (key in
+    config.json "fmp.api_key"): fundamentals / analyst rows, and the latest analyst
+    grade actions as text lines. ([], []) without a key or when nothing came back."""
+    key = app_config.get("fmp.api_key")
+    if not key:
+        return [], []
+    from concurrent.futures import ThreadPoolExecutor
+    from urllib.error import HTTPError
+    from urllib.request import urlopen
+    timeout = float(app_config.get("fmp.timeout_seconds", 10))
+    restricted = []          # endpoints FMP refused with 402 (symbol not in the plan)
+    apis = app_config.section("fmp.apis")     # "<endpoint>": "enable" | "disable"
+
+    def fetch(endpoint):
+        if str(apis.get(endpoint, "enable")).strip().lower() == "disable":
+            return [] if endpoint == "grades" else {}
+        cache_file = FMP_CACHE_DIR / (re.sub(r"[^\w.^=-]", "_", f"{endpoint}_{symbol}") + ".json")
+        try:
+            if time.time() - cache_file.stat().st_mtime < FMP_CACHE_SECONDS:
+                data = json.loads(cache_file.read_text(encoding="utf-8"))
+            else:
+                raise OSError("cache expired")
+        except (OSError, ValueError):
+            data = None
+        try:
+            if data is None:
+                url = (f"https://financialmodelingprep.com/stable/{endpoint}"
+                       f"?{urlencode({'symbol': symbol, 'apikey': key})}")
+                with urlopen(url, timeout=timeout) as r:
+                    data = json.loads(r.read())
+                try:
+                    FMP_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                    cache_file.write_text(json.dumps(data), encoding="utf-8")
+                except OSError:
+                    pass
+            if endpoint == "grades":
+                return data if isinstance(data, list) else []
+            return data[0] if isinstance(data, list) and data else {}
+        except HTTPError as e:
+            if e.code == 402:
+                restricted.append(endpoint)
+            return [] if endpoint == "grades" else {}
+        except Exception:
+            return [] if endpoint == "grades" else {}
+
+    names = ("profile", "ratios-ttm", "financial-scores", "grades-consensus",
+             "price-target-consensus", "grades")
+    with ThreadPoolExecutor(len(names)) as ex:
+        prof, rat, sc, gr, pt, grades = ex.map(fetch, names)
+
+    def val(d, k, nd=2, mult=1):
+        x = d.get(k)
+        return round(x * mult, nd) if isinstance(x, (int, float)) else None
+
+    target = val(pt, "targetConsensus")
+    consensus = None
+    if gr.get("consensus"):
+        consensus = (f"{gr['consensus']} ({gr.get('strongBuy', 0) + gr.get('buy', 0)} "
+                     f"{tr('buy')}, {gr.get('hold', 0)} {tr('hold')}, "
+                     f"{gr.get('sell', 0) + gr.get('strongSell', 0)} {tr('sell')})")
+    rows = [
+        ("Sector", prof.get("sector") or None),
+        ("Industry", prof.get("industry") or None),
+        ("P/E (TTM)", val(rat, "priceToEarningsRatioTTM")),
+        ("P/S (TTM)", val(rat, "priceToSalesRatioTTM")),
+        ("P/B (TTM)", val(rat, "priceToBookRatioTTM")),
+        ("Gross margin %", val(rat, "grossProfitMarginTTM", 1, 100)),
+        ("Net margin %", val(rat, "netProfitMarginTTM", 1, 100)),
+        ("Debt to equity", val(rat, "debtToEquityRatioTTM")),
+        ("Current ratio", val(rat, "currentRatioTTM")),
+        ("Dividend yield %", val(rat, "dividendYieldTTM", 2, 100)),
+        ("Piotroski score (0-9)", sc.get("piotroskiScore")),
+        ("Altman Z-score", val(sc, "altmanZScore")),
+        ("Analyst consensus", consensus),
+        ("Analyst price target", None if not target else
+         f"{target} ({(target / last - 1) * 100:+.1f}%)"),
+    ]
+    rows = [r for r in rows if r[1] is not None]
+    if restricted:
+        rows.append(("Note", tr("Ratios and analyst data are not available for this "
+                                "symbol on the current FMP plan.")))
+    grades = sorted(grades, key=lambda g: g.get("date", ""), reverse=True)
+    recent = [g for g in grades if g.get("date", "") >= str(date.today() - timedelta(days=90))]
+    lines = []
+    if recent:
+        up = sum(1 for g in recent if g.get("action") == "upgrade")
+        down = sum(1 for g in recent if g.get("action") == "downgrade")
+        lines.append(tr("Last 90 days: {n} grade actions, {u} upgrades, {d} downgrades",
+                        n=len(recent), u=up, d=down))
+    for g in grades[:10]:
+        prev, new = g.get("previousGrade") or "-", g.get("newGrade") or "-"
+        change = new if prev == new else f"{prev} -> {new}"
+        lines.append(f"{g.get('date', '')}  {g.get('gradingCompany', '')}: {change} "
+                     f"({g.get('action', '')})")
+    return rows, lines
 
 
 def analysis_text(symbol):
@@ -1119,6 +1335,13 @@ def analysis_text(symbol):
 
     lines = [tr("Analysis of {t} (daily data, 1 year)", t=symbol), ""]
     lines += [f"{tr(k)}: {'-' if v is None else v}" for k, v in rows]
+    fmp, grades = fmp_rows(symbol, last)
+    if fmp:
+        lines += ["", tr("Fundamentals (FMP)") + ":"]
+        lines += [f"{tr(k)}: {'-' if v is None else v}" for k, v in fmp]
+    if grades:
+        lines += ["", tr("Analyst grades (FMP)") + ":"]
+        lines += [f"  {g}" for g in grades]
     lines += ["", tr("Flags") + ":"]
     lines += [f"  - {tr(f)}" for f in flags] or [f"  {tr('None')}"]
     lines += ["", tr("Key takeaways") + ":"]
@@ -1147,25 +1370,24 @@ def online_panel(ticker):
 
 
 def chart_form(ticker, days):
-    form = (f'<form method="get" action="/chart" style="display:flex;gap:12px;'
-            f'align-items:flex-end;flex-wrap:wrap">'
+    form = (f'<form method="get" action="/chart">'
             f'<label>{html.escape(tr("Ticker"))}<input type="text" name="ticker" '
             f'value="{html.escape(ticker)}" style="text-transform:uppercase" required></label>'
             f'<label>{html.escape(tr("Last N trading days"))}<input type="number" name="days" '
             f'min="1" max="{CHART_MAX_DAYS}" value="{days}"></label>'
             f'<button class="btn" type="submit">{html.escape(tr("Chart"))}</button></form>')
-    box = ""
+    analysis = ""
+    online = ""
     if ticker:
-        box = (f'<label style="width:340px;max-width:100%">{html.escape(tr("Online analysis"))}'
-               f'<textarea id="analysis" readonly data-ticker="{html.escape(ticker)}" '
-               f'style="width:100%;height:330px;margin-top:3px;font:12px/1.5 Consolas,monospace;'
-               f'padding:8px;border:1px solid #cbd5e1;border-radius:6px;resize:vertical">'
-               f'{html.escape(tr("Loading analysis..."))}</textarea></label>'
-               f'<script>{ANALYSIS_JS}</script>')
-    return (f'<div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">'
-            f'{form}{online_panel(ticker)}{box}</div>')
-
-
+        online = f'<section class="card chart-online" aria-label="{html.escape(tr("Chart"))}">{online_panel(ticker)}</section>'
+        analysis = (f'<section class="card chart-analysis"><label for="analysis">'
+                    f'{html.escape(tr("Online analysis"))}</label>'
+                    f'<textarea id="analysis" readonly data-ticker="{html.escape(ticker)}" '
+                    f'aria-label="{html.escape(tr("Online analysis"))}">'
+                    f'{html.escape(tr("Loading analysis..."))}</textarea></section>'
+                    f'<script>{ANALYSIS_JS}</script>')
+    return (f'<div class="chart-workspace"><section class="card chart-controls">{form}</section>'
+            f'{online}{analysis}</div>')
 def chart_page(analyses, db, query):
     ticker = (query.get("ticker", [""])[0] or "").strip().upper()
     raw_days = (query.get("days", [""])[0] or "").strip()
@@ -1211,7 +1433,7 @@ def chart_page(analyses, db, query):
     count = tr("last {n} trading days in the database ({k} with data)", n=len(rows), k=shown)
     return (head + f'<p class="desc">{title}<br>{html.escape(span)} &middot; '
             f'{html.escape(count)}</p>'
-            + note + chart_svg(rows) + chart_legend() + chart_table(rows))
+            + note + '<section class="chart-section"><div class="chart-plot">' + chart_svg(rows) + '</div></section>' + chart_legend() + chart_table(rows))
 
 
 # --------------------------------------------------------------------------

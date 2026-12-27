@@ -1,0 +1,845 @@
+"""
+Browser front end for analyze.py (standard library only).
+
+    python analyze.py --web                 # http://localhost:8081
+    python analyze.py screen --web          # open directly on one analysis
+    python analyze.py --web --port 9000 --db other.duckdb
+
+Every ticker in a result table links to /chart?ticker=XYZ&days=N, opened in a
+new tab: candlesticks, close line and volume for the last N trading days in the
+database (default 10), the legend below the chart and the daily values under it.
+
+A menu lists every registered analysis. The option form of each analysis is
+generated from its argparse definition, so new analyses appear automatically.
+Results are shown as a sortable table: green = good, yellow = borderline,
+red = bad; `Download CSV` saves the same result. The server only listens on
+127.0.0.1 (use --lan to listen on the whole local network; there is no login)
+and opens the database read-only for every request.
+"""
+import argparse
+import contextlib
+import html
+import io
+import math
+import numbers
+import re
+import threading
+import webbrowser
+from datetime import date, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, quote, urlparse
+
+import duckdb
+
+RUN_LOCK = threading.Lock()   # run_analysis() prints; keep stdout capture per request
+
+PCT_SIGNED = {"growth_pct", "fall_pct", "rise_pct", "net_pct", "ret1", "ret2", "ret3", "ret_5d", "day_chg",
+              "rs1", "rs2", "rs3", "dist_high", "max_dd"}
+PCT_PLAIN = {"atr_pct", "up_pct"}
+MONEY = {"liquidity", "total_value_traded"}
+PRICE = {"close_start", "close_turn", "close_last", "close", "first_close", "last_close", "avg_price", "sma1", "sma2", "sma3",
+         "prev_close"}
+
+CSS = """
+:root{--bg:#f4f6fa;--card:#fff;--line:#e3e7ee;--text:#1f2937;--muted:#6b7280;
+--accent:#2563eb;--pos:#137333;--posbg:#e6f4ea;--neg:#c5221f;--negbg:#fce8e6;
+--warn:#8a5a00;--warnbg:#fff4d1}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 -apple-system,"Segoe UI",system-ui,sans-serif;
+background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+nav{width:250px;flex:none;background:#111827;color:#cbd5e1;padding:18px 0;
+position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:16px;color:#fff;margin:0 20px 4px}
+nav .sub{font-size:12px;color:#94a3b8;margin:0 20px 16px}
+nav a{display:block;padding:9px 20px;color:#cbd5e1;text-decoration:none;
+border-left:3px solid transparent}
+nav a:hover{background:#1f2937;color:#fff}
+nav a.on{background:#1f2937;color:#fff;border-left-color:#3b82f6;font-weight:600}
+nav a small{display:block;font-weight:400;color:#94a3b8;font-size:11px}
+main{flex:1;min-width:0;padding:24px 28px}
+h2{margin:0 0 4px;font-size:22px}
+.desc{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+padding:16px 18px;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.cards a.card{text-decoration:none;color:inherit;margin:0;transition:.15s}
+.cards a.card:hover{border-color:var(--accent);box-shadow:0 2px 8px #0001}
+.cards b{display:block;color:var(--accent);margin-bottom:4px;font-size:15px}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;
+padding:10px 16px;min-width:130px}
+.stat b{display:block;font-size:20px}.stat span{color:var(--muted);font-size:12px}
+details summary{cursor:pointer;font-weight:600}
+form .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+gap:12px 16px;margin-top:12px}
+label{display:block;font-size:12px;font-weight:600;color:#374151}
+label small{display:block;font-weight:400;color:var(--muted);line-height:1.3}
+input[type=text],input[type=number],input[type=date]{width:100%;padding:6px 8px;
+border:1px solid #cbd5e1;border-radius:6px;font:inherit;margin-top:3px}
+.row3{display:flex;gap:6px}.row3 input{min-width:0}
+.checks label{display:inline-block;font-weight:400;margin-right:12px}
+.btn{display:inline-block;background:var(--accent);color:#fff;border:0;
+padding:8px 18px;border-radius:6px;font:inherit;font-weight:600;cursor:pointer;
+text-decoration:none}
+.btn.alt{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.actions{margin-top:14px;display:flex;gap:10px;align-items:center}
+.note{border-left:4px solid #f59e0b;background:var(--warnbg);color:var(--warn);
+padding:10px 14px;border-radius:6px;margin-bottom:14px;white-space:pre-wrap}
+.err{border-left-color:var(--neg);background:var(--negbg);color:var(--neg)}
+.wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;background:#f1f5f9;text-align:right;padding:8px 10px;
+border-bottom:2px solid var(--line);white-space:nowrap;cursor:pointer;
+user-select:none;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+th.l,td.l{text-align:left}
+th:hover{background:#e2e8f0}
+th.asc::after{content:" \\25B2";font-size:9px}th.desc::after{content:" \\25BC";font-size:9px}
+td{padding:6px 10px;border-bottom:1px solid #eef1f5;text-align:right;white-space:nowrap}
+tr:hover td{background:#f8fafc}
+td.pos{color:var(--pos);background:var(--posbg);font-weight:600}
+td.neg{color:var(--neg);background:var(--negbg);font-weight:600}
+td.warn{color:var(--warn);background:var(--warnbg);font-weight:600}
+td.muted{color:#9ca3af}
+td.name{max-width:300px;overflow:hidden;text-overflow:ellipsis}
+td a{color:var(--accent);text-decoration:none;font-weight:600}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;
+font-weight:600;background:#e5e7eb;color:#374151}
+.badge.stock{background:#dbeafe;color:#1e40af}.badge.etf{background:#ede9fe;color:#5b21b6}
+.badge.warrant,.badge.right{background:#fef3c7;color:#92400e}
+.badge.unit{background:#d1fae5;color:#065f46}
+.legend{color:var(--muted);font-size:12px;margin:8px 0 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px}
+@media(max-width:800px){body{display:block}nav{position:static;width:auto;height:auto}}
+"""
+
+JS = """
+document.querySelectorAll('table.sortable th').forEach(function(th, idx){
+  th.addEventListener('click', function(){
+    var table = th.closest('table'), body = table.tBodies[0];
+    var dir = th.classList.contains('asc') ? -1 : 1;
+    table.querySelectorAll('th').forEach(function(h){h.classList.remove('asc','desc')});
+    th.classList.add(dir === 1 ? 'asc' : 'desc');
+    var rows = Array.from(body.rows);
+    rows.sort(function(a, b){
+      var x = a.cells[idx].dataset.v, y = b.cells[idx].dataset.v;
+      var nx = parseFloat(x), ny = parseFloat(y);
+      if (x === '' || x === undefined) return 1;
+      if (y === '' || y === undefined) return -1;
+      if (!isNaN(nx) && !isNaN(ny)) return (nx - ny) * dir;
+      return x.localeCompare(y) * dir;
+    });
+    rows.forEach(function(r){body.appendChild(r)});
+  });
+});
+"""
+
+
+# --------------------------------------------------------------------------
+# Formatting and colouring
+# --------------------------------------------------------------------------
+def is_missing(v):
+    return v is None or (isinstance(v, float) and math.isnan(v)) or \
+        (v.__class__.__name__ in ("NaTType", "NAType"))
+
+
+def human_money(v):
+    for limit, suffix in ((1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")):
+        if abs(v) >= limit:
+            return f"${v / limit:,.2f}{suffix}"
+    return f"${v:,.0f}"
+
+
+ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+
+
+def dmy(v):
+    """Display format dd/mm/yyyy (Israel). Dates inside text are converted too.
+    Sorting keys, CSV files and the date pickers keep the ISO form."""
+    if isinstance(v, (date, datetime)) or v.__class__.__name__ == "Timestamp":
+        return f"{v:%d/%m/%Y}"
+    return ISO_DATE.sub(r"\3/\2/\1", str(v))
+
+
+def fmt(col, v):
+    if is_missing(v):
+        return "–"
+    if isinstance(v, (date, datetime)) or v.__class__.__name__ == "Timestamp":
+        return dmy(v)
+    if isinstance(v, bool):
+        return "yes" if v else "no"
+    if isinstance(v, numbers.Integral):
+        return f"{int(v):,}"
+    if isinstance(v, numbers.Real):
+        v = float(v)
+        if col in MONEY:
+            return human_money(v)
+        if col in PCT_SIGNED:
+            return f"{v:+.2f}%"
+        if col in PCT_PLAIN:
+            return f"{v:.2f}%"
+        if col == "vol_ratio":
+            return f"{v:.2f}x"
+        if col in PRICE or col.startswith("first_") or col.startswith("last_"):
+            return f"{v:,.4f}" if abs(v) < 1 else f"{v:,.2f}"
+        return f"{v:,.4f}".rstrip("0").rstrip(".") if abs(v) < 1 else f"{v:,.2f}"
+    return str(v)
+
+
+def classify(col, v, row, args):
+    """CSS class for a cell: pos (green) / warn (yellow) / neg (red) / muted."""
+    if is_missing(v):
+        return "muted"
+    g = lambda name, default: getattr(args, name, default)   # noqa: E731
+    if col.startswith("ok_"):
+        return {"Y": "pos", "N": "neg"}.get(v, "muted")
+    if col in ("growth_pct", "fall_pct", "rise_pct", "net_pct", "ret1", "ret2", "ret3", "ret_5d", "day_chg",
+               "rs1", "rs2", "rs3"):
+        return "pos" if v > 0 else "neg" if v < 0 else ""
+    if col == "atr_pct":
+        limit = g("max_atr", 5.0)
+        return "pos" if v <= limit * 0.6 else "warn" if v <= limit else "neg"
+    if col == "up_pct":
+        need = g("min_up_pct", 55.0)
+        return "pos" if v >= need else "warn" if v >= need - 10 else "neg"
+    if col == "vol_ratio":
+        return "pos" if v >= 1.5 else "warn" if v >= 1 else "neg"
+    if col == "dist_high":
+        near = g("near_high", 5.0)
+        return "pos" if v >= -near else "warn" if v >= -2 * near else "neg"
+    if col == "max_dd":
+        limit = g("max_drawdown", 20.0)
+        return "pos" if v >= -limit / 2 else "warn" if v >= -limit else "neg"
+    if col == "liquidity":
+        need = g("min_liquidity", 1_000_000)
+        return "pos" if v >= need else "warn" if v >= need / 10 else "neg"
+    if col == "passed":
+        total = row.get("computable") or 0
+        ratio = v / total if total else 0
+        return "pos" if ratio >= 0.8 else "warn" if ratio >= 0.5 else "neg"
+    if col in ("sma1", "sma2", "sma3"):
+        close = row.get("close")
+        return "" if is_missing(close) else "pos" if close > v else "neg"
+    if col in ("missing", "gaps"):
+        return "" if v == 0 else "warn" if v < 100 else "neg"
+    if col in ("days", "history"):
+        full = g("range_days", None)
+        return "warn" if full and v < full else ""
+    if col == "status":
+        return "pos" if v == "active" else "muted"
+    if col == "source":
+        return "warn" if v == "manual" else ""
+    return ""
+
+
+def column_label(col, args):
+    """Readable header; screen windows are user-configurable."""
+    sma, mom = getattr(args, "sma", None), getattr(args, "momentum", None)
+    bench = getattr(args, "benchmark", "QQQ")
+    if sma and col in ("sma1", "sma2", "sma3"):
+        return f"SMA{sma[int(col[-1]) - 1]}"
+    if mom and col in ("ret1", "ret2", "ret3"):
+        return f"Ret {mom[int(col[-1]) - 1]}d"
+    if mom and col in ("rs1", "rs2", "rs3"):
+        return f"vs {str(bench).upper()} {mom[int(col[-1]) - 1]}d"
+    if col.startswith("ok_"):
+        return col[3:].replace("_", " ")
+    return {"ret_5d": "Ret 5d", "day_chg": "Day chg", "vol_ratio": "Vol / avg",
+            "dist_high": "From high", "atr_pct": "ATR %", "max_dd": "Max DD",
+            "up_pct": "Up days"}.get(col, col.replace("_", " "))
+
+
+def render_cell(col, v, row, args):
+    css = classify(col, v, row, args)
+    shown = html.escape(fmt(col, v))
+    sort_key = "" if is_missing(v) else (
+        str(v)[:10] if not isinstance(v, numbers.Real) or isinstance(v, bool) else repr(float(v)))
+    left = col in ("ticker", "name", "exchange", "type", "source", "status",
+                   "first_day", "last_day", "trade_date", "prev_trade_date")
+    if col == "ticker" and not is_missing(v):
+        shown = (f'<a href="/chart?ticker={quote(str(v))}" target="_blank" '
+                 f'rel="noopener" title="Open the chart in a new tab">'
+                 f'{html.escape(str(v))}</a>')
+    elif col in ("type", "security_type") and not is_missing(v):
+        shown = f'<span class="badge {html.escape(str(v))}">{html.escape(str(v))}</span>'
+    classes = " ".join(c for c in (css, "l" if left else "", "name" if col == "name" else "") if c)
+    return f'<td class="{classes}" data-v="{html.escape(sort_key)}">{shown}</td>'
+
+
+def render_table(df, args, show_all):
+    cols = list(df.columns) if show_all else \
+        [c for c in df.attrs.get("console", df.columns) if c in df.columns]
+    left = {"ticker", "name", "exchange", "type", "source", "status", "first_day",
+            "last_day", "trade_date", "prev_trade_date"}
+    head = "".join(
+        f'<th class="{"l" if c in left else ""}">{html.escape(column_label(c, args))}</th>'
+        for c in cols)
+    body = []
+    for row in df.to_dict("records"):
+        body.append("<tr>" + "".join(render_cell(c, row[c], row, args) for c in cols) + "</tr>")
+    return (f'<div class="wrap"><table class="sortable"><thead><tr>{head}</tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>'
+            '<p class="legend">Click a column header to sort.'
+            '<i style="background:#e6f4ea"></i>good'
+            '<i style="background:#fff4d1"></i>borderline'
+            '<i style="background:#fce8e6"></i>bad</p>')
+
+
+# --------------------------------------------------------------------------
+# Forms built from the argparse definition
+# --------------------------------------------------------------------------
+def subparser_of(build_parser, name):
+    ap = build_parser()
+    for action in ap._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            return action.choices[name]
+    raise KeyError(name)
+
+
+def option_actions(sub):
+    return [a for a in sub._actions
+            if a.dest not in ("help", "db", "csv") and a.option_strings]
+
+
+def build_argv(name, sub, query, db):
+    argv = [name, "--db", db]
+    for a in option_actions(sub):
+        flag, vals = a.option_strings[0], [v.strip() for v in query.get(a.dest, [])]
+        if isinstance(a, argparse._StoreTrueAction):
+            if vals:
+                argv.append(flag)
+        elif a.nargs == 3:
+            vals = [v for v in vals if v]
+            if vals and len(vals) != 3:
+                raise ValueError(f"{flag}: enter all three values or leave them blank.")
+            if vals:
+                argv += [flag, *vals]
+        elif a.nargs == "+":
+            if a.choices:
+                vals = [v for v in vals if v]
+            else:
+                vals = [p.strip() for v in vals for p in v.split(",") if p.strip()]
+            if vals:
+                argv += [flag, *vals]
+        elif vals and vals[0]:
+            argv += [flag, vals[0]]
+    return argv
+
+
+def render_form(name, sub, query):
+    def val(a):
+        if a.dest in query:
+            return query[a.dest]
+        default = a.default
+        if isinstance(default, (list, tuple)):
+            return [str(x) for x in default]
+        return [] if default in (None, False) else [str(default)]
+
+    fields = []
+    for a in option_actions(sub):
+        label = html.escape(a.option_strings[0])
+        hint = html.escape((a.help or "").replace("%%", "%"))
+        cur = val(a)
+        if isinstance(a, argparse._StoreTrueAction):
+            on = " checked" if a.dest in query else ""
+            inner = (f'<input type="checkbox" name="{a.dest}" value="1"{on}> '
+                     f'{label}<small>{hint}</small>')
+            fields.append(f'<div><label>{inner}</label></div>')
+        elif a.nargs == 3:
+            cur = (cur + ["", "", ""])[:3]
+            boxes = "".join(f'<input type="number" step="any" name="{a.dest}" '
+                            f'value="{html.escape(c)}">' for c in cur)
+            fields.append(f'<div><label>{label}<div class="row3">{boxes}</div>'
+                          f'<small>{hint}</small></label></div>')
+        elif a.nargs == "+" and a.choices:
+            boxes = "".join(
+                f'<label><input type="checkbox" name="{a.dest}" value="{html.escape(c)}"'
+                f'{" checked" if c in cur else ""}> {html.escape(c)}</label>'
+                for c in a.choices)
+            fields.append(f'<div class="checks"><label>{label}<small>{hint}</small></label>'
+                          f'{boxes}</div>')
+        elif a.nargs == "+":
+            text = html.escape(", ".join(cur))
+            fields.append(f'<div><label>{label} (comma separated)'
+                          f'<input type="text" name="{a.dest}" value="{text}">'
+                          f'<small>{hint}</small></label></div>')
+        else:
+            kind = "date" if a.dest in ("date_from", "date_to") else \
+                "number" if a.type in (int, float) else "text"
+            step = ' step="any"' if a.type is float else ""
+            text = html.escape(cur[0] if cur else "")
+            fields.append(f'<div><label>{label}'
+                          f'<input type="{kind}"{step} name="{a.dest}" value="{text}">'
+                          f'<small>{hint}</small></label></div>')
+    return (f'<form method="get" action="/a/{html.escape(name)}">'
+            f'<div class="grid">{"".join(fields)}</div>'
+            f'<div class="actions"><button class="btn" type="submit">Run</button>'
+            f'<a class="btn alt" href="/a/{html.escape(name)}">Reset</a></div></form>')
+
+
+# --------------------------------------------------------------------------
+# Pages
+# --------------------------------------------------------------------------
+def db_summary(db):
+    try:
+        con = duckdb.connect(db, read_only=True)
+        try:
+            first, last, days = con.execute(
+                "SELECT min(trade_date), max(trade_date), count(*) FROM trading_days").fetchone()
+            secs = con.execute("SELECT count(*) FROM securities").fetchone()[0]
+            rows = con.execute("SELECT count(*) FROM daily_prices").fetchone()[0]
+            splits = con.execute(
+                "SELECT count(*) FROM splits WHERE status = 'active'").fetchone()[0]
+        finally:
+            con.close()
+        return {"first": first, "last": last, "days": days, "securities": secs,
+                "rows": rows, "splits": splits}
+    except Exception:           # database missing, locked or old schema
+        return None
+
+
+def page(analyses, current, db, body, title):
+    items = ['<a href="/"{}>Home</a>'.format(' class="on"' if current is None else ""),
+             '<a href="/chart"{}>chart<small>Price and volume chart of a symbol</small></a>'
+             .format(' class="on"' if current == "chart" else "")]
+    for name, (description, _, _) in analyses.items():
+        on = ' class="on"' if name == current else ""
+        short = description.split(",")[0].split(" (")[0]
+        items.append(f'<a href="/a/{html.escape(name)}"{on}>{html.escape(name)}'
+                     f'<small>{html.escape(short[:48])}</small></a>')
+    return (f'<!doctype html><html><head><meta charset="utf-8">'
+            f'<meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'<title>{html.escape(title)} - Nasdaq analysis</title><style>{CSS}</style></head>'
+            f'<body><nav><h1>Nasdaq analysis</h1><p class="sub">{html.escape(db)}</p>'
+            f'{"".join(items)}</nav><main>{body}</main><script>{JS}</script></body></html>')
+
+
+def stats_html(s):
+    if not s:
+        return ""
+    cells = [("Trading days", f"{s['days']:,}"), ("From", dmy(s["first"])),
+             ("To", dmy(s["last"])), ("Securities", f"{s['securities']:,}"),
+             ("Price rows", f"{s['rows']:,}"), ("Active splits", f"{s['splits']:,}")]
+    return '<div class="stats">' + "".join(
+        f'<div class="stat"><b>{html.escape(v)}</b><span>{html.escape(k)}</span></div>'
+        for k, v in cells) + "</div>"
+
+
+def home_page(analyses, db):
+    s = db_summary(db)
+    cards = "".join(
+        f'<a class="card" href="/a/{html.escape(n)}"><b>{html.escape(n)}</b>'
+        f'{html.escape(d)}</a>' for n, (d, _, _) in analyses.items())
+    note = "" if s else ('<div class="note err">Database not available: '
+                         f'{html.escape(db)}. Create it with load_csv_to_db.py.</div>')
+    return (f'<h2>Nasdaq analysis</h2><p class="desc">Pick an analysis.</p>'
+            f'{note}{stats_html(s)}<div class="cards">{cards}</div>')
+
+
+def analysis_page(analyses, build_parser, run_analysis, db, name, query, show_all):
+    description = analyses[name][0]
+    sub = subparser_of(build_parser, name)
+    form = render_form(name, sub, query)
+    head = (f'<h2>{html.escape(name)}</h2><p class="desc">{html.escape(description)}</p>'
+            f'{stats_html(db_summary(db))}')
+    body = f'<details class="card" open><summary>Options</summary>{form}</details>'
+    notes, error, result_html = "", "", ""
+    result, args, info = run_query(build_parser, run_analysis, db, name, sub, query)
+    if isinstance(result, str):
+        error = result
+    else:
+        notes = info["notes"]
+        result_html = result_block(name, query, result, args, info, show_all)
+    if error:
+        body += f'<div class="note err">{html.escape(error)}</div>'
+    if notes:
+        body += f'<div class="note">{html.escape(notes)}</div>'
+    return head + body + result_html
+
+
+def run_query(build_parser, run_analysis, db, name, sub, query):
+    """-> (DataFrame | error string, args, info dict)."""
+    try:
+        argv = build_argv(name, sub, query, db)
+    except ValueError as e:
+        return str(e), None, None
+    err = io.StringIO()
+    with RUN_LOCK:
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err):
+                args = build_parser().parse_args(argv)
+            with contextlib.redirect_stdout(out):
+                result, info = run_analysis(args)
+        except SystemExit:
+            text = err.getvalue().strip().splitlines()
+            return (text[-1] if text else "Invalid options."), None, None
+        except ValueError as e:
+            return str(e), None, None
+        except duckdb.Error as e:
+            return f"Database error: {e}", None, None
+    # the analysis' own printed lines (warnings such as "Not computable ...")
+    info["notes"] = dmy("\n".join(l for l in out.getvalue().splitlines() if l.strip()))
+    return result, args, info
+
+
+def result_block(name, query, result, args, info, show_all):
+    summary = (f'<p class="desc">{html.escape(dmy(info["date_from"]))} to '
+               f'{html.escape(dmy(info["date_to"]))} &middot; {info["days"]} trading days '
+               f'&middot; <b>{len(result):,}</b> rows</p>')
+    pairs = [(k, v) for k, vs in query.items() for v in vs if k != "all"]
+    qs = "&".join(f"{quote(k)}={quote(v)}" for k, v in pairs)
+    csv_link = f'/a/{quote(name)}.csv' + (f"?{qs}" if qs else "")
+    has_subset = "console" in result.attrs
+    toggle = ""
+    if has_subset:
+        other = "" if show_all else "&all=1"
+        label = "Show fewer columns" if show_all else "Show all metrics"
+        toggle = (f'<a class="btn alt" href="/a/{quote(name)}?{qs}{other}">{label}</a>')
+    actions = (f'<div class="actions" style="margin:0 0 10px">'
+               f'<a class="btn alt" href="{html.escape(csv_link)}">Download CSV</a>{toggle}</div>')
+    if result.empty:
+        return summary + actions + '<div class="note">No results for these options.</div>'
+    return summary + actions + render_table(result, args, show_all)
+
+
+# --------------------------------------------------------------------------
+# Symbol chart (opens in a new tab from any ticker link)
+# --------------------------------------------------------------------------
+CHART_DEFAULT_DAYS = 10
+CHART_MAX_DAYS = 2000
+UP, DOWN, FLAT, LINE = "#137333", "#c5221f", "#6b7280", "#2563eb"
+
+
+def chart_data(db, ticker, days):
+    """(info dict | None, rows) for the last `days` trading days in the database.
+    Prices are split-adjusted; days without data for the symbol are kept as
+    empty rows so gaps are visible."""
+    con = duckdb.connect(db, read_only=True)
+    try:
+        slots = [r[0] for r in con.execute(
+            "SELECT trade_date FROM trading_days ORDER BY trade_date DESC LIMIT ?",
+            [days]).fetchall()][::-1]
+        if not slots:
+            return None, []
+        recs = {r[0]: r for r in con.execute("""
+            SELECT trade_date, open, high, low, close, volume, raw_close, raw_volume,
+                   split_factor, name, exchange, security_type
+            FROM v_adjusted_prices WHERE ticker = ? AND trade_date BETWEEN ? AND ?
+        """, [ticker, slots[0], slots[-1]]).fetchall()}
+        total = con.execute(
+            "SELECT count(*) FROM v_adjusted_prices WHERE ticker = ?", [ticker]).fetchone()[0]
+    finally:
+        con.close()
+    any_rec = next(iter(recs.values()), None)
+    info = {"ticker": ticker, "total_days": total, "first": slots[0], "last": slots[-1],
+            "name": any_rec[9] if any_rec else None,
+            "exchange": any_rec[10] if any_rec else None,
+            "type": any_rec[11] if any_rec else None}
+    rows = []
+    for d in slots:
+        r = recs.get(d)
+        rows.append({"date": d, "has": r is not None,
+                     **(dict(zip(("open", "high", "low", "close", "volume", "raw_close",
+                                  "raw_volume", "factor"), r[1:9])) if r else {})})
+    return info, rows
+
+
+def _nice_ticks(lo, hi, count=5):
+    span = hi - lo
+    raw = span / count
+    mag = 10 ** math.floor(math.log10(raw))
+    step = next(m * mag for m in (1, 2, 2.5, 5, 10) if m * mag >= raw)
+    start = math.floor(lo / step) * step
+    ticks, v = [], start
+    while v <= hi + step * 0.001:
+        if v >= lo - step * 0.001:
+            ticks.append(v)
+        v += step
+    return ticks, step
+
+
+def _price_text(v, step=None):
+    if step is not None and step < 0.01:
+        return f"{v:,.4f}"
+    return f"{v:,.2f}" if abs(v) >= 1 or step is None or step >= 0.01 else f"{v:,.4f}"
+
+
+def chart_svg(rows):
+    W, H = 980, 520
+    L, R, T = 76, 20, 16
+    price_h, vol_top, vol_h = 310, 356, 104
+    inner = W - L - R
+    n = len(rows)
+    slot = inner / n
+    body_w = max(2.0, min(slot * 0.6, 44))
+    have = [r for r in rows if r["has"]]
+    lo = min(r["low"] for r in have)
+    hi = max(r["high"] for r in have)
+    pad = (hi - lo) * 0.06 or max(abs(hi) * 0.02, 0.01)
+    lo, hi = lo - pad, hi + pad
+    ticks, step = _nice_ticks(lo, hi)
+    vmax = max((r["volume"] or 0) for r in have) or 1
+
+    def y(v):
+        return T + price_h * (1 - (v - lo) / (hi - lo))
+
+    def x(i):
+        return L + slot * (i + 0.5)
+
+    out = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" '
+           f'style="background:#fff;border:1px solid var(--line);border-radius:10px">']
+    for t in ticks:                                       # grid + price axis
+        out.append(f'<line x1="{L}" x2="{W - R}" y1="{y(t):.1f}" y2="{y(t):.1f}" '
+                   f'stroke="#e5e7eb"/><text x="{L - 8}" y="{y(t) + 4:.1f}" font-size="11" '
+                   f'text-anchor="end" fill="#6b7280">{_price_text(t, step)}</text>')
+    out.append(f'<line x1="{L}" x2="{W - R}" y1="{vol_top + vol_h}" y2="{vol_top + vol_h}" '
+               f'stroke="#9ca3af"/>')
+    out.append(f'<text x="{L - 8}" y="{vol_top + 10}" font-size="11" text-anchor="end" '
+               f'fill="#6b7280">{_short_num(vmax)}</text>'
+               f'<text x="{L - 8}" y="{vol_top + vol_h}" font-size="11" text-anchor="end" '
+               f'fill="#6b7280">0</text>')
+    every = max(1, math.ceil(n / 9))
+    for i, r in enumerate(rows):
+        if i % every == 0 or i == n - 1:
+            out.append(f'<text x="{x(i):.1f}" y="{vol_top + vol_h + 18}" font-size="11" '
+                       f'text-anchor="middle" fill="#6b7280">{dmy(r["date"])}</text>')
+        if not r["has"]:                                   # missing day
+            out.append(f'<rect x="{x(i) - slot / 2:.1f}" y="{T}" width="{slot:.1f}" '
+                       f'height="{vol_top + vol_h - T}" fill="#fff4d1" opacity=".55">'
+                       f'<title>{dmy(r["date"])}: no data for this symbol</title></rect>')
+            continue
+        color = UP if r["close"] > r["open"] else DOWN if r["close"] < r["open"] else FLAT
+        since = ("start of chart" if r is have[0] else
+                 f'{(r["close"] / have[0]["close"] - 1) * 100:+.2f}% since '
+                 f'{dmy(have[0]["date"])} close')
+        tip = html.escape(
+            f'{dmy(r["date"])}\nOpen {r["open"]:,.4f}  High {r["high"]:,.4f}\n'
+            f'Low {r["low"]:,.4f}  Close {r["close"]:,.4f}\nVolume {r["volume"]:,.0f}\n'
+            f'Change: {since}')
+        top, bottom = y(max(r["open"], r["close"])), y(min(r["open"], r["close"]))
+        vh = vol_h * (r["volume"] or 0) / vmax
+        out.append(
+            f'<g><title>{tip}</title>'
+            f'<rect x="{x(i) - slot / 2:.1f}" y="{T}" width="{slot:.1f}" '
+            f'height="{vol_top + vol_h - T}" fill="transparent"/>'
+            f'<line x1="{x(i):.1f}" x2="{x(i):.1f}" y1="{y(r["high"]):.1f}" '
+            f'y2="{y(r["low"]):.1f}" stroke="{color}" stroke-width="1.5"/>'
+            f'<rect x="{x(i) - body_w / 2:.1f}" y="{top:.1f}" width="{body_w:.1f}" '
+            f'height="{max(bottom - top, 1.5):.1f}" fill="{color}"/>'
+            f'<rect x="{x(i) - body_w / 2:.1f}" y="{vol_top + vol_h - vh:.1f}" '
+            f'width="{body_w:.1f}" height="{max(vh, 0.5):.1f}" fill="{color}" opacity=".55"/>'
+            f'</g>')
+    pts = [(x(i), y(r["close"])) for i, r in enumerate(rows) if r["has"]]
+    if len(pts) > 1:
+        out.append('<polyline fill="none" stroke="%s" stroke-width="1.6" '
+                   'stroke-dasharray="5 3" points="%s"/>'
+                   % (LINE, " ".join(f"{a:.1f},{b:.1f}" for a, b in pts)))
+    out.append("</svg>")
+    return "".join(out)
+
+
+def _short_num(v):
+    for limit, suffix in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
+        if v >= limit:
+            return f"{v / limit:.1f}{suffix}"
+    return f"{v:,.0f}"
+
+
+def chart_legend():
+    def sw(color, shape="box"):
+        if shape == "line":
+            return (f'<svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" '
+                    f'stroke="{color}" stroke-width="2" stroke-dasharray="5 3"/></svg>')
+        return (f'<span style="display:inline-block;width:12px;height:12px;'
+                f'background:{color};border-radius:2px"></span>')
+    items = [(sw(UP), "Up day (close above open)"), (sw(DOWN), "Down day (close below open)"),
+             (sw(FLAT), "Unchanged day"),
+             (sw(LINE, "line"), "Close price line"),
+             ('<span style="display:inline-block;width:2px;height:14px;background:#374151">'
+              '</span>', "Wick: day low to day high"),
+             ('<span style="display:inline-block;width:12px;height:12px;background:#6b7280;'
+              'opacity:.55;border-radius:2px"></span>', "Bottom bars: volume (shares)"),
+             ('<span style="display:inline-block;width:12px;height:12px;background:#fff4d1;'
+              'border:1px solid #e5d9a6;border-radius:2px"></span>', "No data that day")]
+    return ('<div class="card" style="display:flex;flex-wrap:wrap;gap:8px 22px;'
+            'align-items:center;margin-top:10px;font-size:12px">'
+            + "".join(f'<span style="display:inline-flex;gap:6px;align-items:center">{s}'
+                      f'{html.escape(t)}</span>' for s, t in items) + '</div>')
+
+
+def chart_table(rows):
+    cols = [("Date", "date"), ("Open", "open"), ("High", "high"), ("Low", "low"),
+            ("Close", "close"), ("Change", "chg"), ("Volume", "volume"),
+            ("Value traded", "value"), ("Raw close", "raw_close"),
+            ("Raw volume", "raw_volume"), ("Split factor", "factor")]
+    head = "".join(f'<th class="{"l" if c == "date" else ""}">{t}</th>' for t, c in cols)
+    body, prev = [], None
+    for r in rows:
+        if not r["has"]:
+            body.append(f'<tr><td class="l">{dmy(r["date"])}</td>'
+                        f'<td class="warn l" colspan="{len(cols) - 1}">no data for this symbol</td></tr>')
+            continue
+        chg = (r["close"] / prev - 1) * 100 if prev else None
+        prev = r["close"]
+        cls = "" if chg is None else "pos" if chg > 0 else "neg" if chg < 0 else ""
+        up = "pos" if r["close"] > r["open"] else "neg" if r["close"] < r["open"] else ""
+        cells = [
+            f'<td class="l">{dmy(r["date"])}</td>',
+            f'<td>{r["open"]:,.4f}</td>',
+            f'<td>{r["high"]:,.4f}</td>', f'<td>{r["low"]:,.4f}</td>',
+            f'<td class="{up}">{r["close"]:,.4f}</td>',
+            f'<td class="{cls or "muted"}">{"–" if chg is None else f"{chg:+.2f}%"}</td>',
+            f'<td>{r["volume"]:,.0f}</td>',
+            f'<td>{human_money(r["close"] * r["volume"])}</td>',
+            f'<td>{r["raw_close"]:,.4f}</td>', f'<td>{r["raw_volume"]:,.0f}</td>',
+            f'<td class="{"warn" if r["factor"] != 1 else ""}">{r["factor"]:g}</td>']
+        body.append("<tr>" + "".join(cells) + "</tr>")
+    return (f'<div class="wrap" style="margin-top:14px"><table><thead><tr>{head}</tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>'
+            '<p class="legend">Prices and volume are split-adjusted with the active rows of '
+            'the <b>splits</b> table; <b>Raw</b> columns are as traded. Change is versus the '
+            'previous day shown. Hover a candle for its values and its % change since the first close in the chart.</p>')
+
+
+def chart_form(ticker, days):
+    return (f'<form method="get" action="/chart" style="display:flex;gap:12px;'
+            f'align-items:flex-end;flex-wrap:wrap">'
+            f'<label>Ticker<input type="text" name="ticker" value="{html.escape(ticker)}" '
+            f'style="text-transform:uppercase" required></label>'
+            f'<label>Last N trading days<input type="number" name="days" min="1" '
+            f'max="{CHART_MAX_DAYS}" value="{days}"></label>'
+            f'<button class="btn" type="submit">Chart</button></form>')
+
+
+def chart_page(analyses, db, query):
+    ticker = (query.get("ticker", [""])[0] or "").strip().upper()
+    raw_days = (query.get("days", [""])[0] or "").strip()
+    error, days = "", CHART_DEFAULT_DAYS
+    if raw_days:
+        try:
+            days = int(raw_days)
+            if not 1 <= days <= CHART_MAX_DAYS:
+                raise ValueError
+        except ValueError:
+            error, days = (f"Days must be a whole number from 1 to {CHART_MAX_DAYS}.",
+                           CHART_DEFAULT_DAYS)
+    head = (f'<h2>Chart{" - " + html.escape(ticker) if ticker else ""}</h2>'
+            f'<div class="card">{chart_form(ticker, days)}</div>')
+    if error:
+        return head + f'<div class="note err">{html.escape(error)}</div>'
+    if not ticker:
+        return head + '<p class="desc">Enter a ticker to chart.</p>'
+    try:
+        info, rows = chart_data(db, ticker, days)
+    except duckdb.Error as e:
+        return head + f'<div class="note err">Database error: {html.escape(str(e))}</div>'
+    if info is None:
+        return head + '<div class="note err">The database has no price data.</div>'
+    if not any(r["has"] for r in rows):
+        extra = (f" It has {info['total_days']} days outside this window." if info["total_days"]
+                 else " The ticker is not in the database.")
+        return head + (f'<div class="note err">No data for {html.escape(ticker)} between '
+                       f'{dmy(info["first"])} and {dmy(info["last"])}.{html.escape(extra)}</div>')
+    shown = sum(r["has"] for r in rows)
+    title = " &middot; ".join(html.escape(str(p)) for p in
+                              (info["name"], info["exchange"], info["type"]) if p)
+    note = ""
+    if shown < len(rows):
+        note = (f'<div class="note">{len(rows) - shown} of the last {len(rows)} trading days '
+                f'have no data for {html.escape(ticker)} (shown shaded).</div>')
+    return (head + f'<p class="desc">{title}<br>{dmy(info["first"])} to {dmy(info["last"])} &middot; '
+            f'last {len(rows)} trading days in the database ({shown} with data)</p>'
+            + note + chart_svg(rows) + chart_legend() + chart_table(rows))
+
+
+# --------------------------------------------------------------------------
+# Server
+# --------------------------------------------------------------------------
+def lan_addresses():
+    """IPv4 addresses of this machine that other computers can reach."""
+    import socket
+    found = set()
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            found.add(info[4][0])
+    except OSError:
+        pass
+    return sorted(ip for ip in found if not ip.startswith(("127.", "169.254.")))
+
+
+def serve(analyses, build_parser, run_analysis, db, port, command=None,
+          host="127.0.0.1"):
+    if command and command not in analyses:
+        command = None
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, fmt_, *a):      # keep the console quiet
+            pass
+
+        def send(self, status, body, ctype="text/html; charset=utf-8", extra=None):
+            data = body.encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            url = urlparse(self.path)
+            query = parse_qs(url.query, keep_blank_values=True)
+            show_all = query.pop("all", None) is not None
+            path = url.path
+            try:
+                if path == "/favicon.ico":
+                    self.send_response(204)
+                    self.end_headers()
+                elif path == "/":
+                    self.send(200, page(analyses, None, db, home_page(analyses, db), "Home"))
+                elif path == "/chart":
+                    self.send(200, page(analyses, "chart", db,
+                                        chart_page(analyses, db, query), "Chart"))
+                elif path.startswith("/a/") and path.endswith(".csv") and path[3:-4] in analyses:
+                    name = path[3:-4]
+                    sub = subparser_of(build_parser, name)
+                    result, _, _ = run_query(build_parser, run_analysis, db, name, sub, query)
+                    if isinstance(result, str):
+                        self.send(400, result, "text/plain; charset=utf-8")
+                    else:
+                        self.send(200, result.to_csv(index=False), "text/csv; charset=utf-8",
+                                  {"Content-Disposition": f'attachment; filename="{name}.csv"'})
+                elif path.startswith("/a/") and path[3:] in analyses:
+                    name = path[3:]
+                    body = analysis_page(analyses, build_parser, run_analysis, db, name,
+                                         query, show_all)
+                    self.send(200, page(analyses, name, db, body, name))
+                else:
+                    self.send(404, page(analyses, None, db,
+                                        '<h2>Not found</h2><p><a href="/">Back home</a></p>',
+                                        "Not found"))
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except Exception as e:                # show the problem instead of a blank page
+                self.send(500, page(analyses, None, db,
+                                    f'<div class="note err">Internal error: '
+                                    f'{html.escape(repr(e))}</div>', "Error"))
+
+    try:
+        server = ThreadingHTTPServer((host, port), Handler)
+    except OSError as e:
+        raise SystemExit(f"Cannot listen on port {port}: {e}. Use --port to pick another.")
+    url = f"http://localhost:{port}/" + (f"a/{command}" if command else "")
+    print(f"Serving on {url}  (database {db}; Ctrl+C to stop)")
+    if host != "127.0.0.1":
+        print("LAN access ON: anyone on your network can read the data and run the "
+              "analyses (read-only, no login). Reach it at:")
+        for ip in lan_addresses():
+            print(f"    http://{ip}:{port}/")
+    threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        server.server_close()

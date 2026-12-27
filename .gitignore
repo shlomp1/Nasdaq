@@ -1,9 +1,5 @@
-# publish only source, settings and docs: *.py, *.json and *.md
-*
-!*/
-!*.py
-!*.json
-!*.md
-!.gitignore
-__pycache__/
-_backup/
+*.csv
+*.txt
+
+/nasdaq.duckdb
+/.cache/
