@@ -55,6 +55,7 @@ HE = {
     "{n} trading days": "{n} ימי מסחר",
     "{n} rows": "{n} שורות",
     "Download CSV": "הורד CSV",
+    "Export table to CSV": "ייצוא הטבלה ל-CSV",
     "Show fewer columns": "הצג פחות עמודות",
     "Show all metrics": "הצג את כל המדדים",
     "No results for these options.": "אין תוצאות עבור אפשרויות אלו.",
@@ -71,6 +72,25 @@ HE = {
     # chart page
     "Chart": "גרף",
     "Ticker": "סימול",
+    # symbol comparison page
+    "Symbol comparison": "השוואת סימולים",
+    "Compare selected symbols in one chart": "השוואת סימולים נבחרים בגרף אחד",
+    "Selected symbols: {n} / {max}": "סימולים נבחרים: {n} / {max}",
+    "Add ticker": "הוסף סימול",
+    "Add": "הוסף",
+    "Delete ticker": "מחק סימול",
+    "Delete": "מחק",
+    "Enter a ticker.": "הזן סימול.",
+    "Select a ticker to delete.": "בחר סימול למחיקה.",
+    "Maximum of {max} selected symbols reached.": "הגעת למקסימום של {max} סימולים נבחרים.",
+    "{t} is already in the selected symbols table.": "{t} כבר נמצא בטבלת הסימולים הנבחרים.",
+    "Ticker {t} was not found in the database.": "הסימול {t} לא נמצא במסד הנתונים.",
+    "No symbols selected yet. Add a ticker above.": "לא נבחרו סימולים עדיין. הוסף סימול למעלה.",
+    "No price data for the selected symbols in this window.": "אין נתוני מחיר עבור הסימולים הנבחרים בטווח זה.",
+    "Added": "נוסף בתאריך",
+    "Action": "פעולה",
+    "Upper: Close price line": "חלק עליון: קו מחיר סגירה",
+    "Bottom bars: volume (shares) line": "חלק תחתון: קו מחזור (מניות)",
     # online analysis box (chart page)
     "Online analysis": "ניתוח אונליין",
     "Analysis of {t} (daily data, 1 year)": "ניתוח של {t} (נתונים יומיים, שנה)",
@@ -90,6 +110,28 @@ HE = {
     "Annualized volatility %": "תנודתיות שנתית %",
     "Volume vs 20-day average (x)": "מחזור מול ממוצע 20 יום (x)",
     "Market cap": "שווי שוק",
+    "Fundamentals (FMP)": "נתוני יסוד (FMP)",
+    "Analyst grades (FMP)": "דירוגי אנליסטים (FMP)",
+    "Last 90 days: {n} grade actions, {u} upgrades, {d} downgrades":
+        "90 הימים האחרונים: {n} פעולות דירוג, {u} העלאות, {d} הורדות",
+    "Note": "הערה",
+    "Ratios and analyst data are not available for this symbol on the current FMP plan.":
+        "יחסים ונתוני אנליסטים אינם זמינים לסימול זה בתוכנית ה־FMP הנוכחית.",
+    "Sector": "סקטור",
+    "Industry": "תעשייה",
+    "P/E (TTM)": "מכפיל רווח (TTM)",
+    "P/S (TTM)": "מכפיל מכירות (TTM)",
+    "P/B (TTM)": "מכפיל הון (TTM)",
+    "Gross margin %": "שיעור רווח גולמי %",
+    "Net margin %": "שיעור רווח נקי %",
+    "Debt to equity": "חוב להון",
+    "Current ratio": "יחס שוטף",
+    "Dividend yield %": "תשואת דיבידנד %",
+    "Piotroski score (0-9)": "ציון פיוטרוסקי (0-9)",
+    "Altman Z-score": "ציון אלטמן Z",
+    "Analyst consensus": "קונצנזוס אנליסטים",
+    "Analyst price target": "מחיר יעד אנליסטים",
+    "buy": "קנייה", "hold": "החזק", "sell": "מכירה",
     "Flags": "דגלים",
     "Key takeaways": "מסקנות עיקריות",
     "Momentum vs. extension: trading {a:.1f}% below its 1-year high (and "
@@ -305,6 +347,8 @@ HELP_HE = {
         "Y: המחיר חייב לעלות ב-Y ימי המסחר האחרונים (ברירת מחדל 5)",
     "Z: before that, from Z to Y trading days ago, the price must have fallen; Z must be greater than Y (default 10)":
         "Z: לפני כן, מ-Z עד Y ימי מסחר אחורה, המחיר חייב לרדת; Z חייב להיות גדול מ-Y (ברירת מחדל 10)",
+    "rank by the STRS score (ties: confirmation score) instead of the default order; --top is then applied after scoring":
+        "דירוג לפי ציון STRS (בשוויון: ציון האישור) במקום הסדר ברירת המחדל; --top חל אחרי החישוב",
     "V: the last close must be above this price (default 0)":
         "V: הסגירה האחרונה חייבת להיות מעל מחיר זה (ברירת מחדל 0)",
 }
@@ -323,6 +367,8 @@ COL_HE = {
     "gaps": "פערים", "securities_total": "סה״כ ניירות", "history": "היסטוריה",
     "close": "סגירה", "passed": "עברו", "computable": "ניתנים לחישוב",
     "ret_5d": "תשואה 5 ימים", "day_chg": "שינוי יומי", "vol_ratio": "מחזור / ממוצע",
+    "ret_21d": "תשואה 21 ימים", "rsi": "RSI", "strs": "STRS", "confirm": "אישור",
+    "strs_class": "סיווג STRS",
     "dist_high": "מרחק משיא", "atr_pct": "ATR %", "max_dd": "ירידה מקסימלית",
     "up_pct": "ימי עלייה", "liquidity": "נזילות", "close_start": "סגירה בתחילה",
     "close_turn": "סגירה בנקודת המפנה", "close_last": "סגירה אחרונה",
@@ -348,6 +394,8 @@ VALUE_HE = {
     "flag": {"Y": "כן", "N": "לא"},
     "signal": {"near_high": "ליד השיא", "recovering": "מתאושש", "bottoming": "מגבש תחתית",
                "diving": "צולל"},
+    "strs_class": {"strong": "מועמדת חזקה", "interesting": "מועמדת מעניינת",
+                   "watch": "מעקב", "weak": "חלשה", "rejected": "פסילה"},
 }
 VALUE_HE["security_type"] = VALUE_HE["type"]
 

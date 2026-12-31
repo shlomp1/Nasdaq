@@ -42,6 +42,7 @@ import duckdb
 import pandas as pd
 
 import app_config
+import strs
 
 ANALYSES = {}   # name -> (description, function, add_args or None)
 
@@ -352,8 +353,15 @@ def screen(con, args):
     return df
 
 
+def _sort_strs_arg(p):
+    p.add_argument("--sort-strs", action="store_true",
+                   help="rank by the STRS score (ties: confirmation score) instead of the "
+                        "default order; --top is then applied after scoring")
+
+
 def _reversal_args(p):
     _base_args(p)
+    _sort_strs_arg(p)
     p.set_defaults(top=1_000_000)           # "all symbols" unless --top is given
     for a in p._actions:
         if a.dest == "top":
@@ -388,7 +396,7 @@ def reversal(con, args):
           f"{last} (last day)")
     type_sql, type_params = in_clause("security_type", args.types)
     exch_sql, exch_params = in_clause("exchange", args.exchanges)
-    return con.execute(f"""
+    df = con.execute(f"""
         SELECT row_number() OVER (ORDER BY rise_pct DESC) AS rank, *
         FROM (
             SELECT ticker, name, exchange, type, close_start, close_turn, close_last,
@@ -412,7 +420,9 @@ def reversal(con, args):
         ORDER BY rise_pct DESC
         LIMIT ?
     """, [start, turn, last, start, turn, last, *type_params, *exch_params,
-          args.min_price, args.top]).df()
+          args.min_price, 1_000_000 if args.sort_strs else args.top]).df()
+    df = strs.add_strs(con, df, args)
+    return strs.sort_by_strs(df, args.top) if args.sort_strs else df
 
 
 SIGNALS = ["near_high", "recovering", "bottoming", "diving"]
@@ -499,6 +509,7 @@ def range_position(con, args):
 
 def _reversal_detection_args(p):
     _base_args(p)
+    _sort_strs_arg(p)
     p.add_argument("--decline-weeks", type=int, default=3, metavar="W",
                    help="W: number of consecutive weekly closes (5 trading days apart) "
                         "that fell before the bounce (default 3)")
@@ -639,11 +650,16 @@ def reversal_detection(con, args):
         df["ok_" + c] = f[c].map({True: "Y", False: "N"}).fillna("-")
     df = df[df.passed >= max(args.min_signals, 0)]
     df = df.sort_values(["passed", "computable", "ret_5d"], ascending=False,
-                        na_position="last").head(args.top)
+                        na_position="last")
+    if not args.sort_strs:
+        df = df.head(args.top)
     df.insert(0, "rank", range(1, len(df) + 1))
-    df = df.reset_index(drop=True)
-    df.attrs["console"] = ["rank", "ticker", "name", "type", "close", "passed", "computable",
-                           "ret_5d", "fall_pct", "rise_pct", "low_prev", "low_recent",
+    df = strs.add_strs(con, df.reset_index(drop=True), args)
+    if args.sort_strs:
+        df = strs.sort_by_strs(df, args.top)
+    df.attrs["console"] = ["rank", "ticker", "name", "type", "close", "strs", "confirm",
+                           "strs_class", "passed", "computable", "ret_5d", "ret_21d", "rsi",
+                           "vol_ratio", "fall_pct", "rise_pct", "low_prev", "low_recent",
                            "vol_chg_pct", "sma_break", "sma_fast", "sma_slow",
                            *["ok_" + c for c in f.columns]]
     return df
@@ -734,6 +750,21 @@ def run_analysis(args, announce=None):
         con.close()
 
 
+def ensure_selected_symbols_table(db):
+    if not db or not Path(db).is_file():
+        return
+    con = duckdb.connect(db)
+    try:
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS selected_symbols (
+                ticker   VARCHAR PRIMARY KEY,
+                added_at TIMESTAMP NOT NULL DEFAULT now()
+            )
+        """)
+    finally:
+        con.close()
+
+
 def main():
     pre = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     pre.add_argument("--web", action="store_true")
@@ -745,6 +776,7 @@ def main():
     pre.add_argument("--db", default=app_config.get("database.file", "nasdaq.duckdb"))
     pre.add_argument("command", nargs="?")
     known, _ = pre.parse_known_args()
+    ensure_selected_symbols_table(known.db)
     if known.web:
         import analyze_web
         analyze_web.serve(ANALYSES, build_parser, run_analysis, known.db,

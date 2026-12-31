@@ -20,6 +20,28 @@ red = bad; `Download CSV` saves the same result. The server only listens on
 127.0.0.1 (use --lan to listen on the whole local network; there is no login)
 and opens the database read-only for every request.
 """
+"""
+Browser front end for analyze.py (standard library only).
+
+    python analyze.py --web                 # http://localhost:8081
+    python analyze.py screen --web          # open directly on one analysis
+    python analyze.py --web --port 9000 --db other.duckdb
+
+The language (EN / HE, Hebrew is right-to-left) is chosen with the switch at the top of
+the menu, or with ?lang=he / ?lang=en on any address; the choice is kept in a cookie.
+Texts live in analyze_i18n.py; anything without a translation is shown in English.
+
+Every ticker in a result table links to /chart?ticker=XYZ&days=N, opened in a
+new tab: candlesticks, close line and volume for the last N trading days in the
+database (default 10), the legend below the chart and the daily values under it.
+
+A menu lists every registered analysis. The option form of each analysis is
+generated from its argparse definition, so new analyses appear automatically.
+Results are shown as a sortable table: green = good, yellow = borderline,
+red = bad; `Download CSV` saves the same result. The server only listens on
+127.0.0.1 (use --lan to listen on the whole local network; there is no login)
+and opens the database read-only for every request.
+"""
 import argparse
 import contextlib
 import html
@@ -29,9 +51,11 @@ import math
 import numbers
 import re
 import threading
+import time
 import webbrowser
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlparse
 
 import duckdb
@@ -42,7 +66,7 @@ from analyze_i18n import T as tr
 
 RUN_LOCK = threading.Lock()   # run_analysis() prints; keep stdout capture per request
 
-PCT_SIGNED = {"growth_pct", "fall_pct", "rise_pct", "net_pct", "ret1", "ret2", "ret3", "ret_5d", "day_chg",
+PCT_SIGNED = {"growth_pct", "fall_pct", "rise_pct", "net_pct", "ret1", "ret2", "ret3", "ret_5d", "ret_21d", "day_chg",
               "from_high_pct", "from_low_pct", "trend_pct", "vol_chg_pct",
               "rs1", "rs2", "rs3", "dist_high", "max_dd"}
 PCT_PLAIN = {"atr_pct", "up_pct", "range_pos_pct"}
@@ -135,6 +159,10 @@ font-weight:600;background:#e5e7eb;color:#374151}
 .badge.stock{background:#dbeafe;color:#1e40af}.badge.etf{background:#ede9fe;color:#5b21b6}
 .badge.warrant,.badge.right{background:#fef3c7;color:#92400e}
 .badge.unit{background:#d1fae5;color:#065f46}
+.csvbar{display:flex;justify-content:flex-end;direction:ltr;margin:0 0 4px}
+.csvbtn{display:flex;align-items:center;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;
+background:#fff;color:var(--accent);cursor:pointer}
+.csvbtn:hover{background:#f1f5f9}
 .legend{color:var(--muted);font-size:12px;margin:8px 0 0}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline:10px 4px}
 @media(max-width:800px){body{display:block}nav{position:static;width:auto;height:auto}}
@@ -144,8 +172,54 @@ html[dir=rtl] th.l,html[dir=rtl] td.l{text-align:right}
 nav .lang{display:flex;gap:6px;margin:0 20px 14px}
 nav .lang a{display:inline-block;padding:3px 14px;border:1px solid #475569;border-radius:5px;font-size:12px}
 nav .lang a.on{background:#3b82f6;color:#fff;border-color:#3b82f6}
-"""
-
+  nav .lang a.on{background:#3b82f6;color:#fff;border-color:#3b82f6}
+  /* Responsive chart workspace */
+  :root{--bg:#f1f5f9;--line:#dce4ee;--text:#17243b}
+  body{font-size:14px}
+  nav{width:238px;box-shadow:2px 0 16px #0f172a10}
+  nav .sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  main{padding:clamp(14px,2vw,32px);max-width:100%}
+  .card{border-radius:14px;box-shadow:0 3px 18px #17243b08}
+  .chart-workspace{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:16px;align-items:start}
+  .chart-controls{grid-column:1/-1;margin:0}
+  .chart-controls form{display:grid;grid-template-columns:minmax(130px,1fr) minmax(150px,1fr) auto;gap:12px;align-items:end}
+  .chart-controls label{min-width:0}
+  .chart-controls input{min-height:42px}
+  .chart-controls .btn{min-height:42px}
+  .chart-online,.chart-analysis{min-width:0;margin:0}
+  .chart-online{padding:12px;background:#0b122b;border-color:#1e2b48}
+  .chart-analysis textarea{display:block;width:100%;min-height:360px;height:360px;margin-top:8px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:14px;background:#f8fafc;color:#17243b;font:13px/1.7 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+  .chart-analysis textarea:focus{outline:2px solid #93c5fd}
+  .chart-section{margin-top:18px}
+  .chart-plot{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:#fff;box-shadow:0 3px 18px #17243b08}
+  .chart-plot svg{display:block;width:100%;height:auto;min-width:680px;border:0!important;border-radius:0!important}
+  .chart-section-title{font-size:17px;font-weight:700;margin:0 0 10px}
+  .chart-workspace .online{width:100%;max-width:none;border-radius:10px}
+  .chart-workspace .online .otabs{gap:6px}
+  .chart-workspace .online .otabs button{min-height:34px;padding:6px 9px}
+  .chart-workspace .online .otabs button:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+  .chart-workspace .online svg{max-height:360px}
+  .chart-legend{margin-top:12px!important}
+  .chart-data-table{margin-top:12px!important;max-width:100%}
+  .chart-data-table th,.chart-data-table td{font-variant-numeric:tabular-nums}
+  html[dir=rtl] .chart-analysis textarea{direction:rtl;text-align:right}
+  html[dir=rtl] .chart-controls input[name=ticker],html[dir=rtl] .chart-controls input[name=days]{direction:ltr;text-align:left}
+  @media(max-width:1100px){.chart-workspace{grid-template-columns:1fr 1fr}.chart-controls{grid-column:1/-1}}
+  @media(max-width:800px){
+    body{display:block}nav{position:static;width:auto;height:auto;max-height:none;padding:12px 0;box-shadow:none}
+    nav h1{margin:0 16px 4px}nav .sub{margin:0 16px 8px}
+    nav .lang{margin:8px 16px}nav>a{display:inline-flex;vertical-align:top;padding:8px 12px;max-width:190px}
+    nav a small{display:none}nav a.on{border-inline-start-color:transparent;border-bottom:2px solid #60a5fa}
+    main{padding:14px}
+    .chart-workspace{grid-template-columns:minmax(0,1fr)}
+    .chart-controls{grid-column:auto}
+    .chart-controls form{grid-template-columns:1fr 1fr}
+    .chart-controls .btn{grid-column:1/-1}
+    .chart-analysis textarea{height:300px;min-height:260px}
+    .chart-plot svg{min-width:650px}
+  }
+  @media(max-width:420px){.chart-controls form{grid-template-columns:1fr}.chart-controls .btn{grid-column:auto;width:100%}h2{font-size:20px}.card{padding:12px}.chart-workspace{gap:12px}}
+  """
 JS = """
 document.querySelectorAll('.dt').forEach(function(dt){
   var txt = dt.querySelector('input[type=text]'), pick = dt.querySelector('.dtp');
@@ -194,6 +268,40 @@ document.querySelectorAll('.ms').forEach(function(ms){
 });
 document.addEventListener('click', function(){
   document.querySelectorAll('.ms.open').forEach(function(o){o.classList.remove('open')});
+});
+document.querySelectorAll('table').forEach(function(table){
+  var box = table.closest('.wrap') || table;
+  var bar = document.createElement('div');
+  bar.className = 'csvbar';
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'csvbtn';
+  btn.title = CSV_TITLE;
+  btn.setAttribute('aria-label', CSV_TITLE);
+  btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11"/></svg>';
+  btn.addEventListener('click', function(){
+    var lines = Array.from(table.rows).map(function(row){
+      var out = [];
+      Array.from(row.cells).forEach(function(cell){
+        out.push('"' + cell.textContent.trim().replace(/"/g, '""') + '"');
+        for (var i = 1; i < cell.colSpan; i++) out.push('""');
+      });
+      return out.join(',');
+    });
+    var h = document.querySelector('h2');
+    var name = ((h ? h.textContent : '') || document.title || 'table').trim().replace(/\\s+/g, '_');
+    var url = URL.createObjectURL(new Blob(['\\ufeff' + lines.join('\\r\\n') + '\\r\\n'], {type: 'text/csv;charset=utf-8'}));
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+  bar.appendChild(btn);
+  box.parentNode.insertBefore(bar, box);
 });
 document.querySelectorAll('table.sortable th').forEach(function(th, idx){
   th.addEventListener('click', function(){
@@ -277,9 +385,13 @@ def classify(col, v, row, args):
     g = lambda name, default: getattr(args, name, default)   # noqa: E731
     if col.startswith("ok_"):
         return {"Y": "pos", "N": "neg"}.get(v, "muted")
-    if col in ("growth_pct", "fall_pct", "rise_pct", "net_pct", "ret1", "ret2", "ret3", "ret_5d", "day_chg",
+    if col in ("growth_pct", "fall_pct", "rise_pct", "net_pct", "ret1", "ret2", "ret3", "ret_5d", "ret_21d", "day_chg",
                "rs1", "rs2", "rs3", "trend_pct", "vol_chg_pct"):
         return "pos" if v > 0 else "neg" if v < 0 else ""
+    if col in ("strs", "confirm"):
+        return "pos" if v >= 70 else "warn" if v >= 50 else "neg"
+    if col == "strs_class":
+        return {"strong": "pos", "interesting": "pos", "watch": "warn"}.get(v, "neg")
     if col == "low_recent":
         prev = row.get("low_prev")
         return "" if is_missing(prev) else "pos" if v > prev else "neg"
@@ -360,7 +472,7 @@ def render_cell(col, v, row, args):
         str(v)[:10] if not isinstance(v, numbers.Real) or isinstance(v, bool) else repr(float(v)))
     left = col in ("ticker", "name", "exchange", "type", "source", "status",
                    "first_day", "last_day", "trade_date", "prev_trade_date", "signal",
-                   "high_day", "low_day")
+                   "high_day", "low_day", "strs_class")
     if col == "ticker" and not is_missing(v):
         shown = (f'<a href="/chart?ticker={quote(str(v))}" target="_blank" '
                  f'rel="noopener" title="{html.escape(tr("Open the chart in a new tab"))}">'
@@ -376,7 +488,8 @@ def render_table(df, args, show_all):
     cols = list(df.columns) if show_all else \
         [c for c in df.attrs.get("console", df.columns) if c in df.columns]
     left = {"ticker", "name", "exchange", "type", "source", "status", "first_day",
-            "last_day", "trade_date", "prev_trade_date", "signal", "high_day", "low_day"}
+            "last_day", "trade_date", "prev_trade_date", "signal", "high_day", "low_day",
+            "strs_class"}
     head = "".join(
         f'<th class="{"l" if c in left else ""}">{html.escape(column_label(c, args))}</th>'
         for c in cols)
@@ -592,9 +705,12 @@ def lang_switch():
 def page(analyses, current, db, body, title):
     on_home = ' class="on"' if current is None else ""
     on_chart = ' class="on"' if current == "chart" else ""
+    on_cmp = ' class="on"' if current == "symbol-comparison" else ""
     items = [f'<a href="/"{on_home}>{html.escape(tr("Home"))}</a>',
              f'<a href="/chart"{on_chart}>{html.escape(tr("chart"))}'
-             f'<small>{html.escape(tr("Price and volume chart of a symbol"))}</small></a>']
+             f'<small>{html.escape(tr("Price and volume chart of a symbol"))}</small></a>',
+             f'<a href="/symbol-comparison"{on_cmp}>{html.escape(tr("Symbol comparison"))}'
+             f'<small>{html.escape(tr("Compare selected symbols in one chart"))}</small></a>']
     for name, (description, _, _) in analyses.items():
         on = ' class="on"' if name == current else ""
         menu, desc = i18n.analysis_title(name, description)
@@ -609,7 +725,8 @@ def page(analyses, current, db, body, title):
             f'<title>{html.escape(title)} - {app}</title><style>{CSS}</style></head>'
             f'<body><nav><h1>{app}</h1><p class="sub" dir="ltr">{html.escape(db)}</p>'
             f'{lang_switch()}{"".join(items)}</nav><main>{body}</main>'
-            f'<script>{JS}</script></body></html>')
+            f'<script>var CSV_TITLE={json.dumps(tr("Export table to CSV"))};{JS}</script>'
+            f'</body></html>')
 
 
 def stats_html(s):
@@ -884,7 +1001,7 @@ def chart_legend():
               'opacity:.55;border-radius:2px"></span>', tr("Bottom bars: volume (shares)")),
              ('<span style="display:inline-block;width:12px;height:12px;background:#fff4d1;'
               'border:1px solid #e5d9a6;border-radius:2px"></span>', tr("No data that day"))]
-    return ('<div class="card" style="display:flex;flex-wrap:wrap;gap:8px 22px;'
+    return ('<div class="card chart-legend" style="display:flex;flex-wrap:wrap;gap:8px 22px;'
             'align-items:center;margin-top:10px;font-size:12px">'
             + "".join(f'<span style="display:inline-flex;gap:6px;align-items:center">{s}'
                       f'{html.escape(t)}</span>' for s, t in items) + '</div>')
@@ -918,7 +1035,7 @@ def chart_table(rows):
             f'<td>{r["raw_close"]:,.4f}</td>', f'<td>{r["raw_volume"]:,.0f}</td>',
             f'<td class="{"warn" if r["factor"] != 1 else ""}">{r["factor"]:g}</td>']
         body.append("<tr>" + "".join(cells) + "</tr>")
-    return (f'<div class="wrap" style="margin-top:14px"><table><thead><tr>{head}</tr></thead>'
+    return (f'<div class="wrap chart-data-table" style="margin-top:14px"><table><thead><tr>{head}</tr></thead>'
             f'<tbody>{"".join(body)}</tbody></table></div>'
             f'<p class="legend">{tr(CHART_NOTE)}</p>')
 
@@ -1005,6 +1122,108 @@ def online_data(ticker, rng):
             "c": [float(x) for x in hist["Close"]],
             "v": [int(x) for x in hist["Volume"].fillna(0)],
             "prev": prev}
+
+
+FMP_CACHE_DIR = Path(__file__).with_name(".cache") / "fmp"
+FMP_CACHE_SECONDS = 24 * 60 * 60      # a cached FMP response is reused for 1 day
+
+
+def fmp_rows(symbol, last):
+    """(rows, grades) for the analysis box from Financial Modeling Prep (key in
+    config.json "fmp.api_key"): fundamentals / analyst rows, and the latest analyst
+    grade actions as text lines. ([], []) without a key or when nothing came back."""
+    key = app_config.get("fmp.api_key")
+    if not key:
+        return [], []
+    from concurrent.futures import ThreadPoolExecutor
+    from urllib.error import HTTPError
+    from urllib.request import urlopen
+    timeout = float(app_config.get("fmp.timeout_seconds", 10))
+    restricted = []          # endpoints FMP refused with 402 (symbol not in the plan)
+    apis = app_config.section("fmp.apis")     # "<endpoint>": "enable" | "disable"
+
+    def fetch(endpoint):
+        if str(apis.get(endpoint, "enable")).strip().lower() == "disable":
+            return [] if endpoint == "grades" else {}
+        cache_file = FMP_CACHE_DIR / (re.sub(r"[^\w.^=-]", "_", f"{endpoint}_{symbol}") + ".json")
+        try:
+            if time.time() - cache_file.stat().st_mtime < FMP_CACHE_SECONDS:
+                data = json.loads(cache_file.read_text(encoding="utf-8"))
+            else:
+                raise OSError("cache expired")
+        except (OSError, ValueError):
+            data = None
+        try:
+            if data is None:
+                url = (f"https://financialmodelingprep.com/stable/{endpoint}"
+                       f"?{urlencode({'symbol': symbol, 'apikey': key})}")
+                with urlopen(url, timeout=timeout) as r:
+                    data = json.loads(r.read())
+                try:
+                    FMP_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+                    cache_file.write_text(json.dumps(data), encoding="utf-8")
+                except OSError:
+                    pass
+            if endpoint == "grades":
+                return data if isinstance(data, list) else []
+            return data[0] if isinstance(data, list) and data else {}
+        except HTTPError as e:
+            if e.code == 402:
+                restricted.append(endpoint)
+            return [] if endpoint == "grades" else {}
+        except Exception:
+            return [] if endpoint == "grades" else {}
+
+    names = ("profile", "ratios-ttm", "financial-scores", "grades-consensus",
+             "price-target-consensus", "grades")
+    with ThreadPoolExecutor(len(names)) as ex:
+        prof, rat, sc, gr, pt, grades = ex.map(fetch, names)
+
+    def val(d, k, nd=2, mult=1):
+        x = d.get(k)
+        return round(x * mult, nd) if isinstance(x, (int, float)) else None
+
+    target = val(pt, "targetConsensus")
+    consensus = None
+    if gr.get("consensus"):
+        consensus = (f"{gr['consensus']} ({gr.get('strongBuy', 0) + gr.get('buy', 0)} "
+                     f"{tr('buy')}, {gr.get('hold', 0)} {tr('hold')}, "
+                     f"{gr.get('sell', 0) + gr.get('strongSell', 0)} {tr('sell')})")
+    rows = [
+        ("Sector", prof.get("sector") or None),
+        ("Industry", prof.get("industry") or None),
+        ("P/E (TTM)", val(rat, "priceToEarningsRatioTTM")),
+        ("P/S (TTM)", val(rat, "priceToSalesRatioTTM")),
+        ("P/B (TTM)", val(rat, "priceToBookRatioTTM")),
+        ("Gross margin %", val(rat, "grossProfitMarginTTM", 1, 100)),
+        ("Net margin %", val(rat, "netProfitMarginTTM", 1, 100)),
+        ("Debt to equity", val(rat, "debtToEquityRatioTTM")),
+        ("Current ratio", val(rat, "currentRatioTTM")),
+        ("Dividend yield %", val(rat, "dividendYieldTTM", 2, 100)),
+        ("Piotroski score (0-9)", sc.get("piotroskiScore")),
+        ("Altman Z-score", val(sc, "altmanZScore")),
+        ("Analyst consensus", consensus),
+        ("Analyst price target", None if not target else
+         f"{target} ({(target / last - 1) * 100:+.1f}%)"),
+    ]
+    rows = [r for r in rows if r[1] is not None]
+    if restricted:
+        rows.append(("Note", tr("Ratios and analyst data are not available for this "
+                                "symbol on the current FMP plan.")))
+    grades = sorted(grades, key=lambda g: g.get("date", ""), reverse=True)
+    recent = [g for g in grades if g.get("date", "") >= str(date.today() - timedelta(days=90))]
+    lines = []
+    if recent:
+        up = sum(1 for g in recent if g.get("action") == "upgrade")
+        down = sum(1 for g in recent if g.get("action") == "downgrade")
+        lines.append(tr("Last 90 days: {n} grade actions, {u} upgrades, {d} downgrades",
+                        n=len(recent), u=up, d=down))
+    for g in grades[:10]:
+        prev, new = g.get("previousGrade") or "-", g.get("newGrade") or "-"
+        change = new if prev == new else f"{prev} -> {new}"
+        lines.append(f"{g.get('date', '')}  {g.get('gradingCompany', '')}: {change} "
+                     f"({g.get('action', '')})")
+    return rows, lines
 
 
 def analysis_text(symbol):
@@ -1119,6 +1338,13 @@ def analysis_text(symbol):
 
     lines = [tr("Analysis of {t} (daily data, 1 year)", t=symbol), ""]
     lines += [f"{tr(k)}: {'-' if v is None else v}" for k, v in rows]
+    fmp, grades = fmp_rows(symbol, last)
+    if fmp:
+        lines += ["", tr("Fundamentals (FMP)") + ":"]
+        lines += [f"{tr(k)}: {'-' if v is None else v}" for k, v in fmp]
+    if grades:
+        lines += ["", tr("Analyst grades (FMP)") + ":"]
+        lines += [f"  {g}" for g in grades]
     lines += ["", tr("Flags") + ":"]
     lines += [f"  - {tr(f)}" for f in flags] or [f"  {tr('None')}"]
     lines += ["", tr("Key takeaways") + ":"]
@@ -1147,25 +1373,24 @@ def online_panel(ticker):
 
 
 def chart_form(ticker, days):
-    form = (f'<form method="get" action="/chart" style="display:flex;gap:12px;'
-            f'align-items:flex-end;flex-wrap:wrap">'
+    form = (f'<form method="get" action="/chart">'
             f'<label>{html.escape(tr("Ticker"))}<input type="text" name="ticker" '
             f'value="{html.escape(ticker)}" style="text-transform:uppercase" required></label>'
             f'<label>{html.escape(tr("Last N trading days"))}<input type="number" name="days" '
             f'min="1" max="{CHART_MAX_DAYS}" value="{days}"></label>'
             f'<button class="btn" type="submit">{html.escape(tr("Chart"))}</button></form>')
-    box = ""
+    analysis = ""
+    online = ""
     if ticker:
-        box = (f'<label style="width:340px;max-width:100%">{html.escape(tr("Online analysis"))}'
-               f'<textarea id="analysis" readonly data-ticker="{html.escape(ticker)}" '
-               f'style="width:100%;height:330px;margin-top:3px;font:12px/1.5 Consolas,monospace;'
-               f'padding:8px;border:1px solid #cbd5e1;border-radius:6px;resize:vertical">'
-               f'{html.escape(tr("Loading analysis..."))}</textarea></label>'
-               f'<script>{ANALYSIS_JS}</script>')
-    return (f'<div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">'
-            f'{form}{online_panel(ticker)}{box}</div>')
-
-
+        online = f'<section class="card chart-online" aria-label="{html.escape(tr("Chart"))}">{online_panel(ticker)}</section>'
+        analysis = (f'<section class="card chart-analysis"><label for="analysis">'
+                    f'{html.escape(tr("Online analysis"))}</label>'
+                    f'<textarea id="analysis" readonly data-ticker="{html.escape(ticker)}" '
+                    f'aria-label="{html.escape(tr("Online analysis"))}">'
+                    f'{html.escape(tr("Loading analysis..."))}</textarea></section>'
+                    f'<script>{ANALYSIS_JS}</script>')
+    return (f'<div class="chart-workspace"><section class="card chart-controls">{form}</section>'
+            f'{online}{analysis}</div>')
 def chart_page(analyses, db, query):
     ticker = (query.get("ticker", [""])[0] or "").strip().upper()
     raw_days = (query.get("days", [""])[0] or "").strip()
@@ -1211,7 +1436,391 @@ def chart_page(analyses, db, query):
     count = tr("last {n} trading days in the database ({k} with data)", n=len(rows), k=shown)
     return (head + f'<p class="desc">{title}<br>{html.escape(span)} &middot; '
             f'{html.escape(count)}</p>'
-            + note + chart_svg(rows) + chart_legend() + chart_table(rows))
+            + note + '<section class="chart-section"><div class="chart-plot">' + chart_svg(rows) + '</div></section>' + chart_legend() + chart_table(rows))
+
+
+# --------------------------------------------------------------------------
+# Symbol comparison (selected_symbols table + multi-symbol chart)
+# --------------------------------------------------------------------------
+SYMBOL_COMPARISON_MAX = max(1, int(app_config.get("symbol_comparison.max_symbols", 10)))
+SYMBOL_COLORS = [
+    "#2563eb", "#dc2626", "#16a34a", "#d97706", "#9333ea",
+    "#0891b2", "#db2777", "#4f46e5", "#65a30d", "#0f172a",
+]
+
+
+def _connect_db(db, read_only=True):
+    for i in range(10):
+        try:
+            return duckdb.connect(db, read_only=read_only)
+        except duckdb.ConnectionException:
+            if i == 9:
+                raise
+            time.sleep(0.05)
+
+
+def _ensure_selected_table(con):
+    con.execute("""
+        CREATE TABLE IF NOT EXISTS selected_symbols (
+            ticker   VARCHAR PRIMARY KEY,
+            added_at TIMESTAMP NOT NULL DEFAULT now()
+        )
+    """)
+
+
+def selected_symbols_rows(db):
+    con = _connect_db(db, read_only=True)
+    try:
+        has = con.execute(
+            "SELECT count(*) FROM information_schema.tables WHERE table_name = 'selected_symbols'"
+        ).fetchone()[0]
+        if not has:
+            return []
+        rows = con.execute("""
+            SELECT s.ticker, sec.name, sec.exchange_code, sec.security_type, s.added_at,
+                   lp.close, lp.volume, lp.trade_date
+            FROM selected_symbols s
+            LEFT JOIN securities sec ON sec.ticker = s.ticker
+            LEFT JOIN (
+                SELECT ticker, close, volume, trade_date,
+                       ROW_NUMBER() OVER (PARTITION BY ticker ORDER BY trade_date DESC) AS rn
+                FROM v_adjusted_prices
+            ) lp ON lp.ticker = s.ticker AND lp.rn = 1
+            ORDER BY s.added_at, s.ticker
+        """).fetchall()
+    finally:
+        con.close()
+    return [
+        {"ticker": r[0], "name": r[1], "exchange": r[2], "type": r[3],
+         "added_at": r[4], "close": r[5], "volume": r[6], "trade_date": r[7]}
+        for r in rows
+    ]
+
+
+def add_selected_symbol(db, ticker):
+    t = (ticker or "").strip().upper()
+    if not t:
+        return tr("Enter a ticker.")
+    with RUN_LOCK:
+        con = _connect_db(db, read_only=False)
+        try:
+            _ensure_selected_table(con)
+            count = con.execute("SELECT count(*) FROM selected_symbols").fetchone()[0]
+            if count >= SYMBOL_COMPARISON_MAX:
+                return tr("Maximum of {max} selected symbols reached.", max=SYMBOL_COMPARISON_MAX)
+            exists = con.execute(
+                "SELECT 1 FROM selected_symbols WHERE ticker = ?", [t]).fetchone()
+            if exists:
+                return tr("{t} is already in the selected symbols table.", t=t)
+            in_sec = con.execute(
+                "SELECT 1 FROM securities WHERE ticker = ?", [t]).fetchone()
+            if not in_sec:
+                return tr("Ticker {t} was not found in the database.", t=t)
+            con.execute("INSERT INTO selected_symbols (ticker) VALUES (?)", [t])
+        finally:
+            con.close()
+    return ""
+
+
+def delete_selected_symbol(db, ticker):
+    t = (ticker or "").strip().upper()
+    if not t:
+        return tr("Select a ticker to delete.")
+    with RUN_LOCK:
+        con = _connect_db(db, read_only=False)
+        try:
+            _ensure_selected_table(con)
+            con.execute("DELETE FROM selected_symbols WHERE ticker = ?", [t])
+        finally:
+            con.close()
+    return ""
+
+
+def symbol_comparison_data(db, rows, days):
+    tickers = [r["ticker"] for r in rows]
+    if not tickers:
+        return [], []
+    con = _connect_db(db, read_only=True)
+    try:
+        slots = [r[0] for r in con.execute(
+            "SELECT trade_date FROM trading_days ORDER BY trade_date DESC LIMIT ?",
+            [days]).fetchall()][::-1]
+        if not slots:
+            return [], []
+        ph = ", ".join("?" * len(tickers))
+        recs = con.execute(f"""
+            SELECT ticker, trade_date, close, volume
+            FROM v_adjusted_prices
+            WHERE ticker IN ({ph}) AND trade_date BETWEEN ? AND ?
+            ORDER BY trade_date
+        """, [*tickers, slots[0], slots[-1]]).fetchall()
+    finally:
+        con.close()
+    by_ticker = {t: {} for t in tickers}
+    for t, td, cl, vol in recs:
+        by_ticker.setdefault(t, {})[td] = (cl, vol)
+    series = []
+    for idx, r in enumerate(rows):
+        t = r["ticker"]
+        series.append({
+            "ticker": t,
+            "name": r["name"],
+            "color": SYMBOL_COLORS[idx % len(SYMBOL_COLORS)],
+            "points": by_ticker.get(t, {}),
+        })
+    return slots, series
+
+
+def symbol_comparison_svg(slots, series):
+    W, H = 980, 520
+    L, R, T = 76, 20, 16
+    price_h, vol_top, vol_h = 310, 356, 104
+    inner = W - L - R
+    n = len(slots)
+    slot = inner / n
+    all_closes = [
+        cl for s in series for d in slots
+        if d in s["points"] and (cl := s["points"][d][0]) is not None
+    ]
+    if not all_closes:
+        return ""
+    lo, hi = min(all_closes), max(all_closes)
+    pad = (hi - lo) * 0.06 or max(abs(hi) * 0.02, 0.01)
+    lo, hi = lo - pad, hi + pad
+    ticks, step = _nice_ticks(lo, hi)
+    all_vols = [
+        vol for s in series for d in slots
+        if d in s["points"] and (vol := s["points"][d][1]) is not None
+    ]
+    vmax = max(all_vols) if all_vols else 1
+    vmax = vmax or 1
+
+    def y(v):
+        return T + price_h * (1 - (v - lo) / (hi - lo))
+
+    def vy(v):
+        return vol_top + vol_h - vol_h * (v or 0) / vmax
+
+    def x(i):
+        return L + slot * (i + 0.5)
+
+    out = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" '
+           f'style="direction:ltr;background:#fff;border:1px solid var(--line);border-radius:10px">']
+    for t in ticks:
+        out.append(f'<line x1="{L}" x2="{W - R}" y1="{y(t):.1f}" y2="{y(t):.1f}" '
+                   f'stroke="#e5e7eb"/><text x="{L - 8}" y="{y(t) + 4:.1f}" font-size="11" '
+                   f'text-anchor="end" fill="#6b7280">{_price_text(t, step)}</text>')
+    out.append(f'<line x1="{L}" x2="{W - R}" y1="{vol_top + vol_h}" y2="{vol_top + vol_h}" '
+               f'stroke="#9ca3af"/>')
+    out.append(f'<text x="{L - 8}" y="{vol_top + 10}" font-size="11" text-anchor="end" '
+               f'fill="#6b7280">{_short_num(vmax)}</text>'
+               f'<text x="{L - 8}" y="{vol_top + vol_h}" font-size="11" text-anchor="end" '
+               f'fill="#6b7280">0</text>')
+    every = max(1, math.ceil(n / 9))
+    for i, d in enumerate(slots):
+        if i % every == 0 or i == n - 1:
+            out.append(f'<text x="{x(i):.1f}" y="{vol_top + vol_h + 18}" font-size="11" '
+                       f'text-anchor="middle" fill="#6b7280">{dmy(d)}</text>')
+
+    first_close = {}
+    for s in series:
+        for d in slots:
+            if d in s["points"] and s["points"][d][0] is not None:
+                first_close[s["ticker"]] = s["points"][d][0]
+                break
+
+    for s in series:
+        pts = [(x(i), y(s["points"][d][0])) for i, d in enumerate(slots)
+               if d in s["points"] and s["points"][d][0] is not None]
+        if len(pts) > 1:
+            out.append('<polyline fill="none" stroke="%s" stroke-width="2" points="%s"/>'
+                       % (s["color"], " ".join(f"{a:.1f},{b:.1f}" for a, b in pts)))
+        elif len(pts) == 1:
+            out.append(f'<circle cx="{pts[0][0]:.1f}" cy="{pts[0][1]:.1f}" r="3" fill="{s["color"]}"/>')
+        vpts = [(x(i), vy(s["points"][d][1])) for i, d in enumerate(slots)
+                if d in s["points"] and s["points"][d][1] is not None]
+        if len(vpts) > 1:
+            out.append('<polyline fill="none" stroke="%s" stroke-width="1.6" opacity=".85" points="%s"/>'
+                       % (s["color"], " ".join(f"{a:.1f},{b:.1f}" for a, b in vpts)))
+        elif len(vpts) == 1:
+            out.append(f'<circle cx="{vpts[0][0]:.1f}" cy="{vpts[0][1]:.1f}" r="2.5" fill="{s["color"]}"/>')
+
+    for i, d in enumerate(slots):
+        lines = [dmy(d)]
+        for s in series:
+            if d in s["points"]:
+                cl, vol = s["points"][d]
+                c0 = first_close.get(s["ticker"])
+                pct = f" ({(cl / c0 - 1) * 100:+.2f}%)" if c0 and cl is not None else ""
+                c_txt = f"{cl:,.2f}{pct}" if cl is not None else "—"
+                v_txt = f"{vol:,.0f}" if vol is not None else "—"
+                lines.append(f'{s["ticker"]}: {tr("Close")} {c_txt} | {tr("Volume")} {v_txt}')
+        if len(lines) > 1:
+            tip = html.escape("\n".join(lines))
+            out.append(f'<rect x="{x(i) - slot / 2:.1f}" y="{T}" width="{slot:.1f}" '
+                       f'height="{vol_top + vol_h - T}" fill="transparent"><title>{tip}</title></rect>')
+    out.append("</svg>")
+    return "".join(out)
+
+
+def symbol_comparison_legend(series):
+    def line_sw(color):
+        return (f'<svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" '
+                f'stroke="{color}" stroke-width="2.5"/></svg>')
+    items = []
+    for s in series:
+        label = s["ticker"] + (f' ({s["name"]})' if s.get("name") else "")
+        items.append((line_sw(s["color"]), label))
+    items.append(("", tr("Upper: Close price line")))
+    items.append(("", tr("Bottom bars: volume (shares) line")))
+    return ('<div class="card chart-legend" style="display:flex;flex-wrap:wrap;gap:8px 22px;'
+            'align-items:center;margin-top:10px;font-size:12px">'
+            + "".join(
+                f'<span style="display:inline-flex;gap:6px;align-items:center">{sw}'
+                f'{html.escape(txt)}</span>' if sw
+                else f'<span style="color:var(--muted)">{html.escape(txt)}</span>'
+                for sw, txt in items)
+            + '</div>')
+
+
+def symbol_comparison_page(db, query):
+    raw_days = (query.get("days", [""])[0] or "").strip()
+    err = (query.get("err", [""])[0] or "").strip()
+    days = CHART_DEFAULT_DAYS
+    if raw_days:
+        try:
+            days = int(raw_days)
+            if not 1 <= days <= CHART_MAX_DAYS:
+                raise ValueError
+        except ValueError:
+            err = err or tr("Days must be a whole number from 1 to {max}.", max=CHART_MAX_DAYS)
+            days = CHART_DEFAULT_DAYS
+
+    try:
+        rows = selected_symbols_rows(db)
+    except duckdb.Error as e:
+        return (f'<h2>{html.escape(tr("Symbol comparison"))}</h2>'
+                f'<div class="note err">{html.escape(tr("Database error: {e}", e=e))}</div>')
+
+    at_limit = len(rows) >= SYMBOL_COMPARISON_MAX
+    add_form = (
+        f'<form method="post" action="/symbol-comparison/add" '
+        f'style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">'
+        f'<input type="hidden" name="days" value="{days}">'
+        f'<label style="min-width:150px">{html.escape(tr("Add ticker"))}'
+        f'<input type="text" name="ticker" placeholder="AAPL" '
+        f'style="text-transform:uppercase"{" disabled" if at_limit else ""} required></label>'
+        f'<button class="btn" type="submit"{" disabled" if at_limit else ""}>'
+        f'{html.escape(tr("Add"))}</button>'
+        f'</form>'
+    )
+    del_options = "".join(
+        f'<option value="{html.escape(r["ticker"])}">{html.escape(r["ticker"])}</option>'
+        for r in rows
+    )
+    empty_opt = f'<option value="">{html.escape(tr("None"))}</option>'
+    del_form = (
+        f'<form method="post" action="/symbol-comparison/delete" '
+        f'style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">'
+        f'<input type="hidden" name="days" value="{days}">'
+        f'<label style="min-width:150px">{html.escape(tr("Delete ticker"))}'
+        f'<select name="ticker" style="width:100%;padding:6px 8px;border:1px solid #cbd5e1;'
+        f'border-radius:6px;font:inherit;margin-top:3px"{" disabled" if not rows else ""}>'
+        f'{del_options or empty_opt}'
+        f'</select></label>'
+        f'<button class="btn alt" type="submit"{" disabled" if not rows else ""}>'
+        f'{html.escape(tr("Delete"))}</button>'
+        f'</form>'
+    )
+    days_form = (
+        f'<form method="get" action="/symbol-comparison" '
+        f'style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">'
+        f'<label style="min-width:150px">{html.escape(tr("Last N trading days"))}'
+        f'<input type="number" name="days" min="1" max="{CHART_MAX_DAYS}" value="{days}"></label>'
+        f'<button class="btn" type="submit">{html.escape(tr("Chart"))}</button>'
+        f'</form>'
+    )
+    controls = (
+        f'<div class="card" style="display:flex;gap:20px;flex-wrap:wrap;align-items:end;'
+        f'justify-content:space-between">'
+        f'{add_form}{del_form}{days_form}'
+        f'</div>'
+    )
+    head = (
+        f'<h2>{html.escape(tr("Symbol comparison"))}</h2>'
+        f'<p class="desc">{html.escape(tr("Selected symbols: {n} / {max}", n=len(rows), max=SYMBOL_COMPARISON_MAX))}</p>'
+        f'{controls}'
+    )
+    if err:
+        head += f'<div class="note err">{html.escape(err)}</div>'
+
+    if not rows:
+        return head + f'<div class="note">{html.escape(tr("No symbols selected yet. Add a ticker above."))}</div>'
+
+    table_rows = []
+    for idx, r in enumerate(rows):
+        color = SYMBOL_COLORS[idx % len(SYMBOL_COLORS)]
+        t = r["ticker"]
+        swatch = (f'<span style="display:inline-block;width:12px;height:12px;'
+                  f'background:{color};border-radius:2px;margin-inline-end:6px;'
+                  f'vertical-align:middle"></span>')
+        t_link = (f'{swatch}<a href="/chart?ticker={quote(t)}&days={days}" target="_blank" '
+                  f'title="{html.escape(tr("Open the chart in a new tab"))}">'
+                  f'{html.escape(t)}</a>')
+        tp = r["type"] or ""
+        tp_badge = (f'<span class="badge {html.escape(tp.lower())}">'
+                    f'{html.escape(i18n.value_text("type", tp) or tp)}</span>' if tp else "—")
+        cl = f'{r["close"]:,.2f}' if r["close"] is not None else "—"
+        vol = f'{r["volume"]:,.0f}' if r["volume"] is not None else "—"
+        dt = dmy(r["trade_date"]) if r["trade_date"] else "—"
+        added = r["added_at"].strftime("%d/%m/%Y %H:%M") if r["added_at"] else "—"
+        del_btn = (
+            f'<form method="post" action="/symbol-comparison/delete" style="margin:0">'
+            f'<input type="hidden" name="ticker" value="{html.escape(t)}">'
+            f'<input type="hidden" name="days" value="{days}">'
+            f'<button class="btn alt" type="submit" style="padding:4px 10px;font-size:12px">'
+            f'{html.escape(tr("Delete"))}</button></form>'
+        )
+        table_rows.append(
+            f'<tr><td class="l">{t_link}</td>'
+            f'<td class="l name">{html.escape(r["name"] or "—")}</td>'
+            f'<td class="l">{html.escape(r["exchange"] or "—")}</td>'
+            f'<td class="l">{tp_badge}</td>'
+            f'<td>{cl}</td><td>{vol}</td><td>{html.escape(dt)}</td>'
+            f'<td>{html.escape(added)}</td><td>{del_btn}</td></tr>'
+        )
+    table_html = (
+        f'<div class="wrap"><table><thead><tr>'
+        f'<th class="l">{html.escape(tr("Ticker"))}</th>'
+        f'<th class="l">{html.escape(tr("Name"))}</th>'
+        f'<th class="l">{html.escape(tr("Exchange"))}</th>'
+        f'<th class="l">{html.escape(tr("Type"))}</th>'
+        f'<th>{html.escape(tr("Close"))}</th>'
+        f'<th>{html.escape(tr("Volume"))}</th>'
+        f'<th>{html.escape(tr("Date"))}</th>'
+        f'<th>{html.escape(tr("Added"))}</th>'
+        f'<th>{html.escape(tr("Action"))}</th>'
+        f'</tr></thead><tbody>{"".join(table_rows)}</tbody></table></div>'
+    )
+
+    try:
+        slots, series = symbol_comparison_data(db, rows, days)
+    except duckdb.Error as e:
+        return head + table_html + f'<div class="note err">{html.escape(tr("Database error: {e}", e=e))}</div>'
+
+    svg = symbol_comparison_svg(slots, series) if slots else ""
+    if not svg:
+        return head + table_html + f'<div class="note">{html.escape(tr("No price data for the selected symbols in this window."))}</div>'
+
+    span = tr("{a} to {b}", a=dmy(slots[0]), b=dmy(slots[-1]))
+    chart_title = (f'<h3 class="chart-section-title" style="margin-top:18px">'
+                   f'{html.escape(tr("Symbol comparison"))} &middot; '
+                   f'{html.escape(span)} &middot; '
+                   f'{html.escape(tr("{n} trading days", n=len(slots)))}</h3>')
+    return (head + table_html + chart_title
+            + '<section class="chart-section"><div class="chart-plot">' + svg + '</div></section>'
+            + symbol_comparison_legend(series))
+
 
 
 # --------------------------------------------------------------------------
@@ -1296,6 +1905,9 @@ def serve(analyses, build_parser, run_analysis, db, port, command=None,
                 elif path == "/chart":
                     self.send(200, page(analyses, "chart", db,
                                         chart_page(analyses, db, query), tr("Chart")))
+                elif path == "/symbol-comparison":
+                    self.send(200, page(analyses, "symbol-comparison", db,
+                                        symbol_comparison_page(db, query), tr("Symbol comparison")))
                 elif path.startswith("/a/") and path.endswith(".csv") and path[3:-4] in analyses:
                     name = path[3:-4]
                     sub = subparser_of(build_parser, name)
@@ -1323,6 +1935,37 @@ def serve(analyses, build_parser, run_analysis, db, port, command=None,
                                     f'<div class="note err">'
                                     f'{html.escape(tr("Internal error: {e}", e=repr(e)))}'
                                     f'</div>', "Error"))
+
+        def do_POST(self):
+            url = urlparse(self.path)
+            length = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(length).decode("utf-8", errors="replace") if length > 0 else ""
+            form = parse_qs(body, keep_blank_values=True)
+            cookie_lang = ""
+            for part in (self.headers.get("Cookie") or "").split(";"):
+                key, _, value = part.strip().partition("=")
+                if key == "lang":
+                    cookie_lang = value
+            i18n.CTX.lang = cookie_lang if cookie_lang in i18n.LANGS else DEFAULT_LANG
+            days = (form.get("days", [""])[0] or "").strip()
+            ticker = (form.get("ticker", [""])[0] or "").strip().upper()
+            err = ""
+            if url.path == "/symbol-comparison/add":
+                err = add_selected_symbol(db, ticker)
+            elif url.path == "/symbol-comparison/delete":
+                err = delete_selected_symbol(db, ticker)
+            else:
+                self.send(404, "Not found", "text/plain; charset=utf-8")
+                return
+            params = []
+            if days:
+                params.append(("days", days))
+            if err:
+                params.append(("err", err))
+            loc = "/symbol-comparison" + (f"?{urlencode(params)}" if params else "")
+            self.send_response(303)
+            self.send_header("Location", loc)
+            self.end_headers()
 
     try:
         server = ThreadingHTTPServer((host, port), Handler)

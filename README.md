@@ -23,6 +23,21 @@ pip install requests pandas yfinance duckdb
 | `duckdb`, `pandas`, `requests` | `load_csv_to_db.py` |
 | `duckdb`, `pandas` | `analyze.py`, `analyze_web.py` |
 
+## `setup_db.ps1` - first-time database setup
+
+Run this once on a new machine (or any time; it is safe to repeat):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup_db.ps1
+powershell -ExecutionPolicy Bypass -File .\setup_db.ps1 -Db D:\data\nasdaq.duckdb   # another database path
+```
+
+1. Installs `duckdb`, `pandas` and `requests` with `pip` if any of them is missing (Python must already be installed).
+2. Creates `nasdaq.duckdb` (next to the script, or the `-Db` path) with all tables and views, using `CREATE ... IF NOT EXISTS`.
+   An existing database and its data are **never deleted or overwritten**.
+3. If `stock-*.csv` files are in the current folder, asks whether to load them (Y/N). Loading skips files that are
+   already in the database.
+
 ## Typical workflow
 
 ```powershell
@@ -165,6 +180,7 @@ translation is shown in English.
 
 | File | Purpose |
 |---|---|
+| `setup_db.ps1` | Installs the Python packages, creates the database tables if missing and optionally loads the CSV files (see above). |
 | `analyze_web.py` | The web server and page rendering used by `analyze.py --web`. Not run directly. |
 | `analyze_i18n.py` | English / Hebrew texts for the web interface. |
 | `app_config.py` | Reads `config.json` for the other scripts. |
@@ -201,5 +217,5 @@ breakout average.
 - The data comes from unofficial sources. Check it before relying on it for decisions.
 - Split detection is heuristic. A very large one-day price drop can be a real split the detection missed;
   record it with `load_csv_to_db.py --add-split`.
-- The CSV files and `nasdaq.duckdb` are not stored in this repository (`.gitignore` publishes only `*.py` and `*.json`).
-  Build them with the workflow above.
+- The CSV files, the `*.txt` files and `nasdaq.duckdb` are not stored in this repository (see `.gitignore`).
+  Build the database with `setup_db.ps1` and the workflow above.
